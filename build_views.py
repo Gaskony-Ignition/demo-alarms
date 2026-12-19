@@ -2924,7 +2924,7 @@ def setup_row(i):
                 # has nothing to press.
                 "if({%s.fixable} = true && {%s.ok} = false, "
                 "\"flex\", \"none\")" % (item, item))}),
-    ], gap=12, align="center", position=fixed("30px"),
+    ], gap=12, align="center", position=fixed("28px"),
         style={"padding": "0 4px"},
         binds={"props.style.display": expr_bind(
             "if(isNull({%s.key}), \"none\", \"flex\")" % item)})
