@@ -978,10 +978,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -994,7 +994,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -1010,7 +1014,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -1025,6 +1029,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -1039,40 +1045,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[0].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -1133,7 +1107,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -1194,10 +1168,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -1210,7 +1184,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -1226,7 +1204,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -1241,6 +1219,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -1255,40 +1235,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[1].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -1349,7 +1297,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -1410,10 +1358,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -1426,7 +1374,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -1442,7 +1394,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -1457,6 +1409,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -1471,40 +1425,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[2].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -1565,7 +1487,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -1626,10 +1548,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -1642,7 +1564,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -1658,7 +1584,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -1673,6 +1599,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -1687,40 +1615,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[3].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -1781,7 +1677,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -1842,10 +1738,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -1858,7 +1754,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -1874,7 +1774,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -1889,6 +1789,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -1903,40 +1805,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[4].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -1997,7 +1867,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -2058,10 +1928,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -2074,7 +1944,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -2090,7 +1964,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -2105,6 +1979,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -2119,40 +1995,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[5].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -2213,7 +2057,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -2274,10 +2118,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -2290,7 +2134,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -2306,7 +2154,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -2321,6 +2169,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -2335,40 +2185,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[6].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -2429,7 +2247,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -2490,10 +2308,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -2506,7 +2324,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -2522,7 +2344,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -2537,6 +2359,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -2551,40 +2375,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[7].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -2645,7 +2437,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -2706,10 +2498,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -2722,7 +2514,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -2738,7 +2534,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -2753,6 +2549,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -2767,40 +2565,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[8].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -2861,7 +2627,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -2922,10 +2688,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -2938,7 +2704,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -2954,7 +2724,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -2969,6 +2739,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -2983,40 +2755,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[9].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -3077,7 +2817,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       },
                       {
@@ -3138,10 +2878,10 @@
                               "name": "Text"
                             },
                             "props": {
-                              "direction": "column",
+                              "direction": "row",
                               "style": {
                                 "minWidth": "0",
-                                "gap": "1px"
+                                "gap": "12px"
                               }
                             },
                             "children": [
@@ -3154,7 +2894,11 @@
                                   "text": "",
                                   "style": {
                                     "fontSize": "13.5px",
-                                    "fontWeight": "600"
+                                    "fontWeight": "600",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "alignSelf": "center"
                                   }
                                 },
                                 "propConfig": {
@@ -3170,7 +2914,7 @@
                                 "position": {
                                   "grow": 0,
                                   "shrink": 0,
-                                  "basis": "17px"
+                                  "basis": "190px"
                                 }
                               },
                               {
@@ -3185,6 +2929,8 @@
                                     "whiteSpace": "nowrap",
                                     "overflow": "hidden",
                                     "textOverflow": "ellipsis",
+                                    "alignSelf": "center",
+                                    "minWidth": "0",
                                     "classes": "ad-muted ad-ellipsis"
                                   }
                                 },
@@ -3199,40 +2945,8 @@
                                   }
                                 },
                                 "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "16px"
-                                }
-                              },
-                              {
-                                "type": "ia.display.label",
-                                "meta": {
-                                  "name": "Why"
-                                },
-                                "props": {
-                                  "text": "",
-                                  "style": {
-                                    "fontSize": "11px",
-                                    "whiteSpace": "nowrap",
-                                    "overflow": "hidden",
-                                    "textOverflow": "ellipsis",
-                                    "classes": "ad-faint ad-ellipsis"
-                                  }
-                                },
-                                "propConfig": {
-                                  "props.text": {
-                                    "binding": {
-                                      "type": "property",
-                                      "config": {
-                                        "path": "view.custom.state.items[10].why"
-                                      }
-                                    }
-                                  }
-                                },
-                                "position": {
-                                  "grow": 0,
-                                  "shrink": 0,
-                                  "basis": "15px"
+                                  "grow": 1,
+                                  "shrink": 1
                                 }
                               }
                             ],
@@ -3293,7 +3007,7 @@
                         "position": {
                           "grow": 0,
                           "shrink": 0,
-                          "basis": "54px"
+                          "basis": "30px"
                         }
                       }
                     ],

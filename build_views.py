@@ -2885,27 +2885,27 @@ def setup_row(i):
                       "if({%s.ok} = true, \"ad-chip ad-chip-ok\", "
                       "\"ad-chip ad-chip-critical\")" % item),
               }),
+        # One line a row: eleven three-line rows are 600 px and the list has 357 at
+        # 1366x640, so it scrolled inside its card. The why of each item is in
+        # docs/WHAT-SETUP-DOES.md. The detail still answers "what is it now" and
+        # both are always present, so a row does not change height when it goes
+        # from missing to ready (a list that reflows under the button you are
+        # about to press is how you press the wrong one).
         flex("Text", [
-            label("Title", position=fixed("17px"),
-                  style={"fontSize": "13.5px", "fontWeight": "600"},
+            label("Title", position=fixed("190px"),
+                  style={"fontSize": "13.5px", "fontWeight": "600",
+                         "whiteSpace": "nowrap", "overflow": "hidden",
+                         "textOverflow": "ellipsis", "alignSelf": "center"},
                   binds={"props.text": prop_bind("%s.title" % item)}),
-            # The detail line answers "what is it now"; the why line answers
-            # "what is it for". Both are always present, so a row does not
-            # change height when it goes from missing to ready - a list that
-            # reflows under the button you are about to press is how you press
-            # the wrong one.
-            label("Detail", classes="ad-muted ad-ellipsis", position=fixed("16px"),
+            label("Detail", classes="ad-muted ad-ellipsis", position=grow(1),
                   style={"fontSize": "12px", "whiteSpace": "nowrap",
-                         "overflow": "hidden", "textOverflow": "ellipsis"},
+                         "overflow": "hidden", "textOverflow": "ellipsis",
+                         "alignSelf": "center", "minWidth": "0"},
                   binds={"props.text": prop_bind("%s.detail" % item)}),
-            label("Why", classes="ad-faint ad-ellipsis", position=fixed("15px"),
-                  style={"fontSize": "11px", "whiteSpace": "nowrap",
-                         "overflow": "hidden", "textOverflow": "ellipsis"},
-                  binds={"props.text": prop_bind("%s.why" % item)}),
         # minWidth 0: a flex item's floor is its min-content width, which for a
         # nowrap line is the whole sentence - so the column grew past the card
         # and the card clipped it before the ellipsis could.
-        ], direction="column", gap=1, position=grow(1), style={"minWidth": "0"}),
+        ], direction="row", gap=12, position=grow(1), style={"minWidth": "0"}),
         C("ia.input.button", "Fix", {
             "text": "Create",
             "style": {"classes": "ad-btn ad-btn-sm"},
@@ -2924,7 +2924,7 @@ def setup_row(i):
                 # has nothing to press.
                 "if({%s.fixable} = true && {%s.ok} = false, "
                 "\"flex\", \"none\")" % (item, item))}),
-    ], gap=12, align="center", position=fixed("54px"),
+    ], gap=12, align="center", position=fixed("30px"),
         style={"padding": "0 4px"},
         binds={"props.style.display": expr_bind(
             "if(isNull({%s.key}), \"none\", \"flex\")" % item)})
