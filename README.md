@@ -38,7 +38,7 @@ place rather than going red. There are two zips — see
 
 ![Alarm analytics](docs/images/analytics.png)
 
-### Notifications — who is actually being called, right now
+### Notifications — who is being called right now
 
 ![Alarm notifications and on-call rosters](docs/images/notifications.png)
 
@@ -64,7 +64,7 @@ page language setting, and the Table and chart components' own internals.
 
 ### Install
 
-You need Ignition **8.3.8+** with Perspective and the WebDev module (its Setup endpoint is a WebDev resource; check Config → System → Modules). Nothing else — the analytics and
+You need Ignition **8.3.8+** with Perspective and the WebDev module (the Setup endpoint needs it). Nothing else — the analytics and
 journal history are SQL rather than tag history, and the SQLite driver they run
 on ships with Ignition. The Alarm Notification module is needed for the on-call
 rosters; without it everything else still works and the Setup screen says so.
