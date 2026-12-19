@@ -3079,6 +3079,222 @@
                           "shrink": 0,
                           "basis": "54px"
                         }
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "meta": {
+                          "name": "R10"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "alignItems": "center",
+                          "style": {
+                            "padding": "0 4px",
+                            "gap": "12px"
+                          }
+                        },
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "meta": {
+                              "name": "Status"
+                            },
+                            "props": {
+                              "text": "",
+                              "style": {
+                                "textAlign": "center",
+                                "alignSelf": "center",
+                                "lineHeight": "22px",
+                                "classes": "ad-chip"
+                              }
+                            },
+                            "propConfig": {
+                              "props.text": {
+                                "binding": {
+                                  "type": "expr",
+                                  "config": {
+                                    "expression": "if({view.custom.state.items[10].ok} = true, \"READY\", \"MISSING\")"
+                                  }
+                                }
+                              },
+                              "props.style.classes": {
+                                "binding": {
+                                  "type": "expr",
+                                  "config": {
+                                    "expression": "if({view.custom.state.items[10].ok} = true, \"ad-chip ad-chip-ok\", \"ad-chip ad-chip-critical\")"
+                                  }
+                                }
+                              }
+                            },
+                            "position": {
+                              "grow": 0,
+                              "shrink": 0,
+                              "basis": "94px"
+                            }
+                          },
+                          {
+                            "type": "ia.container.flex",
+                            "meta": {
+                              "name": "Text"
+                            },
+                            "props": {
+                              "direction": "column",
+                              "style": {
+                                "minWidth": "0",
+                                "gap": "1px"
+                              }
+                            },
+                            "children": [
+                              {
+                                "type": "ia.display.label",
+                                "meta": {
+                                  "name": "Title"
+                                },
+                                "props": {
+                                  "text": "",
+                                  "style": {
+                                    "fontSize": "13.5px",
+                                    "fontWeight": "600"
+                                  }
+                                },
+                                "propConfig": {
+                                  "props.text": {
+                                    "binding": {
+                                      "type": "property",
+                                      "config": {
+                                        "path": "view.custom.state.items[10].title"
+                                      }
+                                    }
+                                  }
+                                },
+                                "position": {
+                                  "grow": 0,
+                                  "shrink": 0,
+                                  "basis": "17px"
+                                }
+                              },
+                              {
+                                "type": "ia.display.label",
+                                "meta": {
+                                  "name": "Detail"
+                                },
+                                "props": {
+                                  "text": "",
+                                  "style": {
+                                    "fontSize": "12px",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "classes": "ad-muted ad-ellipsis"
+                                  }
+                                },
+                                "propConfig": {
+                                  "props.text": {
+                                    "binding": {
+                                      "type": "property",
+                                      "config": {
+                                        "path": "view.custom.state.items[10].detail"
+                                      }
+                                    }
+                                  }
+                                },
+                                "position": {
+                                  "grow": 0,
+                                  "shrink": 0,
+                                  "basis": "16px"
+                                }
+                              },
+                              {
+                                "type": "ia.display.label",
+                                "meta": {
+                                  "name": "Why"
+                                },
+                                "props": {
+                                  "text": "",
+                                  "style": {
+                                    "fontSize": "11px",
+                                    "whiteSpace": "nowrap",
+                                    "overflow": "hidden",
+                                    "textOverflow": "ellipsis",
+                                    "classes": "ad-faint ad-ellipsis"
+                                  }
+                                },
+                                "propConfig": {
+                                  "props.text": {
+                                    "binding": {
+                                      "type": "property",
+                                      "config": {
+                                        "path": "view.custom.state.items[10].why"
+                                      }
+                                    }
+                                  }
+                                },
+                                "position": {
+                                  "grow": 0,
+                                  "shrink": 0,
+                                  "basis": "15px"
+                                }
+                              }
+                            ],
+                            "position": {
+                              "grow": 1,
+                              "shrink": 1
+                            }
+                          },
+                          {
+                            "type": "ia.input.button",
+                            "meta": {
+                              "name": "Fix"
+                            },
+                            "props": {
+                              "text": "Create",
+                              "style": {
+                                "classes": "ad-btn ad-btn-sm"
+                              }
+                            },
+                            "propConfig": {
+                              "props.style.display": {
+                                "binding": {
+                                  "type": "expr",
+                                  "config": {
+                                    "expression": "if({view.custom.state.items[10].fixable} = true && {view.custom.state.items[10].ok} = false, \"flex\", \"none\")"
+                                  }
+                                }
+                              }
+                            },
+                            "events": {
+                              "component": {
+                                "onActionPerformed": {
+                                  "config": {
+                                    "script": "\tAlarmDemo.setup.fixForView(self.view, 10)"
+                                  },
+                                  "scope": "G",
+                                  "type": "script"
+                                }
+                              }
+                            },
+                            "position": {
+                              "grow": 0,
+                              "shrink": 0,
+                              "basis": "94px"
+                            }
+                          }
+                        ],
+                        "propConfig": {
+                          "props.style.display": {
+                            "binding": {
+                              "type": "expr",
+                              "config": {
+                                "expression": "if(isNull({view.custom.state.items[10].key}), \"none\", \"flex\")"
+                              }
+                            }
+                          }
+                        },
+                        "position": {
+                          "grow": 0,
+                          "shrink": 0,
+                          "basis": "54px"
+                        }
                       }
                     ],
                     "position": {

@@ -14,6 +14,8 @@ LOG = system.util.getLogger("AlarmDemo.setup")
 SCHEDULES = [s[0] for s in AlarmDemo.roster.SCHEDULES]
 ROSTERS = [r[0] for r in AlarmDemo.roster.ROSTERS]
 
+WEBDEV_MODULE = "com.inductiveautomation.webdev"
+
 # Both ends of the plant tree and the Live folder: a gateway set up before the
 # Live tags existed reads as missing here, so Setup offers to write them.
 PROBE_TAGS = ["Intake/RawTurbidity", "Plant/DemoScenario", "Live/Duty"]
@@ -326,6 +328,26 @@ def _edgeVisualizationFix():
 			% (was or u"unset", EDGE_VISUALIZATION))
 
 
+def _webdevCheck():
+	"""The admin endpoint is a WebDev resource; without the module it 404s with no hint."""
+	from java.lang import Throwable as JThrowable
+	try:
+		state = None
+		for r in system.dataset.toPyDataSet(system.util.getModules()):
+			if unicode(r["Id"]) == WEBDEV_MODULE:
+				state = unicode(r["State"])
+	except (JThrowable, Exception) as e:
+		return False, u"could not list the gateway's modules: %s" % e
+	if state is None:
+		return False, (u"the WebDev module is not installed: the admin "
+					   u"endpoint needs it. Install it from Config, System, "
+					   u"Modules (it is part of the Ignition installer)")
+	if state != u"ACTIVE":
+		return False, (u"the WebDev module is %s: the admin endpoint needs it "
+					   u"running" % state.lower())
+	return True, u"the WebDev module is running"
+
+
 def _tagProviderCheck():
 	if _resource("tag-provider", PROVIDER) is None:
 		if AlarmDemo.edition.isEdge():
@@ -547,6 +569,10 @@ ITEMS = [
 	 "Edge ships set to Vision, and until it is Perspective no Perspective "
 	 "session opens at all - which is why this one is first, and why on Edge "
 	 "the install is run through the admin endpoint rather than this screen."),
+	# No fix: Setup does not install modules, so the row has no Create button.
+	("webdev", "WebDev module", _webdevCheck, None,
+	 "The admin endpoint is a WebDev resource; without the module it does "
+	 "not load."),
 	("database", "Database connection", _database, _databaseFix,
 	 "The analytics and the journal history are SQL. SQLite, in a file beside "
 	 "the gateway - press Create it and there is nothing to fill in, or name "

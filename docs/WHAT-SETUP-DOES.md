@@ -42,6 +42,11 @@ both say so — see *force*, below.
 In install order, which is dependency order. Each item is checked first and
 skipped if it is already there; `run()` is safe to press twice.
 
+Before item 1 the screen shows a **WebDev module** row (`_webdevCheck`). It
+changes nothing and has no Create button: it reports whether the module is
+installed and running, because the `admin` endpoint is a WebDev resource.
+Install the module from Config, System, Modules.
+
 ### 1. Database connection — `AlarmDemoDB`
 
 `_databaseFix` → `createDatabase`, `system.config.create`.
