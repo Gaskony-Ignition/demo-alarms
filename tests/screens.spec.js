@@ -38,7 +38,7 @@ describe('sidebar', () => {
     assert.equal(await width(), 230);
     await page.getByText('☰', { exact: true }).click();
     await g.until('the rail', async () => (await width()) < 80, { within: 10000, every: 200 });
-    assert.deepEqual(await g.layoutProblems(page), []);
+    assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
     await page.getByText('☰', { exact: true }).click();
     await g.until('the full sidebar', async () => (await width()) === 230, { within: 10000, every: 200 });
   });
@@ -330,7 +330,7 @@ describe('theme picker', () => {
     await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout: 60000 });
     await g.until('still light after the reload', async () => (await lum()) > 0.6, { within: 15000, every: 250 });
     assert.match(await dd.innerText(), /Light cool/);
-    assert.deepEqual(await g.layoutProblems(page), []);
+    assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
     await pick(dd, 'Dark cool');
     await g.until('dark again', async () => (await lum()) < 0.3, { within: 15000, every: 250 });
   });

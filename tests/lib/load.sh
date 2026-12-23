@@ -48,4 +48,9 @@ if [ "$PROBE" = 1 ]; then
   (cd "$HERE/tests/probe" && zip -qr "$pz" .)
   import "$pz" AlarmDemoProbe
   rm -rf "$(dirname "$pz")"
+  # The import page says "listed" a moment before the WebDev resource answers: wait for it (HTTP 200) rather than race it.
+  for _ in $(seq 1 40); do
+    [ "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER_:$IGN_ADMIN_PASSWORD" "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ] && break
+    sleep 3
+  done
 fi
