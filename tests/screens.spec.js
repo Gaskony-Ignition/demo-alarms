@@ -170,7 +170,7 @@ describe('Journal and Analytics windows', () => {
           return (await total()) === want;
         // the tiles are polled every 30 s, so a window change can take that long to show; nothing is moving (quiet plant)
         }, { within: 40000, every: 500 });
-        assert.match(await button(label).getAttribute('class'), /ad-btn-active/);
+        await g.until(`${label} to be lit`, async () => /ad-btn-active/.test(await button(label).getAttribute('class')), { within: 10000, every: 200 });
         seen.push(await total());
       }
     }
