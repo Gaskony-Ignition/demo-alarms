@@ -316,7 +316,7 @@ Then `unload` (once, last): probe deleted, URL 404. Lint: `tool-standards/gate/l
 
 `docs/TESTING.md` lists all 83 (rows added this round: 31 for the new screens, Setup buttons, Edge gateway and
 `verify-setup`, plus the five Edge-build checks re-run on the final tree). Each broke the gateway's copy (or `package.sh`),
-failed the covering test, was restored byte-identical and passed again; none unproven. Seven needed a second run because
+failed the covering test, was restored byte-identical and passed again; none unproven. A few needed a second run because
 the first rerun hit a project that was still reloading, or the Edge session cap; the harness now waits 10 s after a
 scan. Two I interrupted by hand once and restored from a fresh build before continuing.
 
