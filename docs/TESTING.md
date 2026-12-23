@@ -19,7 +19,7 @@ against a gateway, not by CI. The only CI gate is the shared lint workflow.
 | Overview, Status, Journal, Metrics, Analytics, Notifications, People & Shifts screens | `tools/layout-check.js`, *needs a gateway* (no hairline scrolling only); their data and behaviour uncovered |
 | Acknowledge alarms | uncovered |
 | Headless admin endpoint (`status`, `check`, `fix`, `persistence`, and the rest) | uncovered, apart from being driven by hand while checking the above |
-| Import the project zip on a blank gateway | `tools/import-project.js`, *needs a gateway* (drives the import; asserts nothing about the result) |
+| Import the project zip on a blank gateway | `tools/import-project.js`, *needs a gateway* (drives the import and fails if it does not register; what the imported project then does is uncovered) |
 | Edge build | uncovered |
 
 What the two new checks cover and nothing else does: `tests/test_provider_tuning.py`
