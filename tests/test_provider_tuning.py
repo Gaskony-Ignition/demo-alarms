@@ -47,12 +47,12 @@ class Resource(object):
 
 
 class Gateway(object):
-    def __init__(self, store=True, provider=True, edge=False, existing=None, bad_browses=0, fail=False):
+    def __init__(self, store=True, provider=True, edge=False, existing=None, bad_probes=0, fail=False):
         self.store = store
         self.provider = provider
         self.edge = edge
         self.existing = existing if existing is not None else []
-        self.bad_browses = bad_browses
+        self.bad_probes = bad_probes
         self.fail = fail
         self.now = 5000000
         self.replaces = []
@@ -78,12 +78,12 @@ class Gateway(object):
                 raise RuntimeError("provider not ready")
             gw.configures.append((base, tags, mode))
 
-        def browse(path):
-            good = True
-            if gw.bad_browses:
-                gw.bad_browses -= 1
-                good = False
-            return types.SimpleNamespace(getResultQuality=lambda: Quality(good))
+        def exists(path):
+            # The provider root: False while the provider restarts after an edit, True once it is back.
+            if gw.bad_probes:
+                gw.bad_probes -= 1
+                return False
+            return True
 
         class Date(object):
             def getTime(self):
@@ -92,7 +92,7 @@ class Gateway(object):
         log = types.SimpleNamespace(**{n: (lambda m, n=n: gw.logs.append((n, m))) for n in ("info", "warn", "error")})
         return types.SimpleNamespace(
             config=types.SimpleNamespace(getResource=get_resource, replace=replace),
-            tag=types.SimpleNamespace(configure=configure, browse=browse,
+            tag=types.SimpleNamespace(configure=configure, exists=exists,
                                       getConfiguration=lambda base, recursive: [{"name": "", "tagType": "Provider", "tags": gw.existing}]),
             util=types.SimpleNamespace(getLogger=lambda n: log, jsonEncode=lambda o: o, jsonDecode=lambda o: o),
             date=types.SimpleNamespace(now=lambda: Date()))
@@ -181,14 +181,14 @@ class TestTuneProvider(unittest.TestCase):
         self.assertEqual(gw.replaces, [])
 
     def test_waits_for_the_provider_after_the_edit(self):
-        gw = Gateway(store=True, bad_browses=3)
+        gw = Gateway(store=True, bad_probes=3)
         s = load(gw)
         start = gw.now
         s.tuneProvider()
         self.assertEqual(gw.now - start, 1500)
 
     def test_gives_up_waiting_and_does_not_raise(self):
-        gw = Gateway(store=True, bad_browses=10 ** 6)
+        gw = Gateway(store=True, bad_probes=10 ** 6)
         s = load(gw)
         start = gw.now
         s.tuneProvider()

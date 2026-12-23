@@ -119,15 +119,15 @@ def persistencePatch(wanted, existing):
 
 
 def _waitForProvider():
-	"""Block until the provider takes tag calls again after its config edit, or PROVIDER_RESTART_WAIT_SECONDS pass.
-
-	It is down for tens of milliseconds, and meanwhile a read says Bad_NotFound and system.tag.exists says False.
-	Browsing the provider root is good again as soon as it is back, with or without tags in it."""
+	"""Block until the provider takes tag calls after its config edit, or PROVIDER_RESTART_WAIT_SECONDS pass."""
+	# It is down for tens of milliseconds, and meanwhile a read says Bad_NotFound and system.tag.exists says False.
+	# The provider root exists again as soon as it is back, with or without tags in it. browse() would do too, but
+	# the gateway logs an error with a stack trace each time it is called on a provider that is not there.
 	from java.lang import Thread as JThread
 	deadline = system.date.now().getTime() + PROVIDER_RESTART_WAIT_SECONDS * 1000
 	while system.date.now().getTime() < deadline:
 		try:
-			if system.tag.browse(u"[%s]" % PROVIDER).getResultQuality().isGood():
+			if system.tag.exists(u"[%s]" % PROVIDER):
 				return
 		except:
 			pass
