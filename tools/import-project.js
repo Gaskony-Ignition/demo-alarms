@@ -31,8 +31,7 @@ const fs = require('fs');
 const path = require('path');
 
 function loadPlaywright() {
-  const b = process.env.IGNITION_TOOLKIT;
-  if (!b) throw new Error('IGNITION_TOOLKIT is not set: point it at the ignition-claude-toolkit checkout');
+  const b = process.env.IGNITION_TOOLKIT || '';
   const candidates = [null,
     path.join(b, 'plugins/ignition/skills/verify-view/tool/node_modules/playwright'),
     path.join(b, 'plugins/ignition/skills/scan/tool/node_modules/playwright')];
@@ -54,7 +53,10 @@ const PROJECT = arg('name') || 'AlarmDemo';
 const OVERWRITE = has('overwrite');
 const STEP = parseInt(process.env.TIMEOUT_MS || '20000', 10);
 
-let url = arg('url'), user, pass;
+let url = arg('url') || (!CREDS && process.env.GATEWAY_URL), user, pass;
+// No credentials file: take the gateway and the login from the environment (GATEWAY_URL, IGN_ADMIN_USER,
+// IGN_ADMIN_PASSWORD), which is how tests/lib/load.sh and the suite commands in docs/TESTING.md call this.
+if (!CREDS && process.env.IGN_ADMIN_PASSWORD) { user = process.env.IGN_ADMIN_USER || 'admin'; pass = process.env.IGN_ADMIN_PASSWORD; }
 if (CREDS && fs.existsSync(CREDS) && NAME) {
   const kv = {};
   for (const line of fs.readFileSync(CREDS, 'utf8').split('\n')) {

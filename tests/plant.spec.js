@@ -57,6 +57,9 @@ describe('Demo Control: pick a scenario', () => {
           continue;
         }
         await g.quietPlant();
+        // Normal operation must have something to undo: start from a scenario that is running on the targets
+        if (key === 'None') await g.writeTags({ 'Plant/DemoScenario': 'Storm', 'Plant/DemoScenarioActive': true, 'Utilities/DemoScenario': 'LineJam', 'Utilities/DemoScenarioActive': true });
+        if (key === 'None') await g.until('the starting scenarios to be set', async () => (await g.tagValue('Plant/DemoScenario')).value === 'Storm', { within: 5000, every: 100 });
         await button(title).click();
         const want = key === 'None' ? 'None' : key;
         const targets = owner ? [owner] : ['Water', 'Manufacturing'];
@@ -255,7 +258,7 @@ describe('Acknowledge alarms', () => {
     await g.until('every alarm acknowledged', async () => (await g.openAlarms()).filter(g.isUnacked).length === 0, { within: 15000, every: 500 });
     // they are still active - acknowledged is not cleared
     for (const a of unacked) {
-      const now = (await g.openAlarms()).find((x) => x.source === a.source);
+      const now = (await g.allAlarms()).find((x) => x.source === a.source);
       assert.ok(now, `${a.source} still on the board`);
       assert.ok(['Active, Acknowledged', 'Cleared, Acknowledged'].includes(now.state), `${a.source}: ${now.state}`);
     }

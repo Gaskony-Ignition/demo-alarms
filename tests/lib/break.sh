@@ -12,6 +12,7 @@
 #            pattern and the replacement is made in every file it matches
 #   --old/--new   exact text; --old must occur in every file touched
 #   --name   a node:test name pattern, so only the covering test runs
+#   --cmd    run this shell command instead of node --test (for the tools/ checks); it must exit non-zero when it fails
 # Environment: CONTAINER (default ign-test), GATEWAY_URL (default http://localhost:8088),
 # PROJECT (AlarmDemo). Exit 0 only when the break made the test fail and the restore
 # put everything back and the test passed again.
@@ -19,15 +20,15 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CONTAINER="${CONTAINER:-ign-test}"; URL="${GATEWAY_URL:-http://localhost:8088}"; PROJECT="${PROJECT:-AlarmDemo}"
 DIR=/usr/local/bin/ignition/data/projects/$PROJECT
-label="" file="" old="" new="" spec="" name="" glob=0
+label="" file="" old="" new="" spec="" name="" glob=0 cmd=""
 while [ $# -gt 0 ]; do case "$1" in
   --label) label="$2"; shift ;; --file) file="$2"; shift ;; --old) old="$2"; shift ;; --new) new="$2"; shift ;;
-  --spec) spec="$2"; shift ;; --name) name="$2"; shift ;; --glob) glob=1 ;;
+  --spec) spec="$2"; shift ;; --cmd) cmd="$2"; shift ;; --name) name="$2"; shift ;; --glob) glob=1 ;;
   *) echo "break.sh: unknown $1" >&2; exit 2 ;; esac; shift; done
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-scan() { curl -s "$URL/system/webdev/AlarmDemoProbe/probe?cmd=scan" >/dev/null; sleep 6; }
+scan() { curl -s -H "X-Probe-Token: ${PROBE_TOKEN:?set PROBE_TOKEN}" "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 10; }
 snap() { rm -rf "$W/$1"; docker cp "$CONTAINER:$DIR" "$W/$1" >/dev/null; }
-run() { (cd "$HERE" && node --test ${name:+--test-name-pattern="$name"} "$spec" 2>&1); }
+run() { (cd "$HERE" && if [ -n "$cmd" ]; then bash -c "$cmd" 2>&1; else node --test ${name:+--test-name-pattern="$name"} "$spec" 2>&1; fi); }
 
 snap before
 if [ "$glob" = 1 ]; then files=$(docker exec "$CONTAINER" find "$DIR" -path "$DIR/$file" -type f); else files="$DIR/$file"; fi

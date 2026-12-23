@@ -8,24 +8,32 @@
 //
 // Environment: GATEWAY_URL (default http://localhost:8088), PLAYWRIGHT (path to a
 // playwright install, if `require('playwright')` does not resolve on its own).
-// No spec needs the gateway admin password; only tests/lib/load.sh does.
+// No spec needs the gateway admin password (only tests/lib/load.sh and unload.sh do). The probe needs PROBE_TOKEN: a
+// token you generate for the run (`export PROBE_TOKEN=$(openssl rand -hex 16)`), never written to a file or printed.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
 
 const GATEWAY = (process.env.GATEWAY_URL || 'http://localhost:8088').replace(/\/$/, '');
 const PROJECT = process.env.DEMO_PROJECT || 'AlarmDemo';
-const PROBE = `${GATEWAY}/system/webdev/AlarmDemoProbe/probe`;
+const PROBE = `${GATEWAY}/system/webdev/${process.env.PROBE_PROJECT || 'AlarmDemoProbe'}/probe`; // PROBE_PROJECT=Edge on an Edge gateway
 const ADMIN = `${GATEWAY}/system/webdev/${PROJECT}/admin`;
 // The laptop the demo is built for: every screen must fit it without page scroll.
 const VIEWPORT = { width: 1366, height: 640 };
-const PROVIDER = 'AlarmDemo';
+const PROVIDER = process.env.DEMO_PROVIDER || 'AlarmDemo'; // `edge` when the specs are pointed at an Ignition Edge gateway
+const JOURNAL = process.env.DEMO_JOURNAL || 'AlarmDemo';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson(url, params) {
   const u = new URL(url);
+  if (url === PROBE) { u.searchParams.set('provider', PROVIDER); u.searchParams.set('journal', JOURNAL); }
   for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, v);
-  const res = await fetch(u, { signal: AbortSignal.timeout(120000) });
+  const headers = {};
+  if (url === PROBE) {
+    if (!process.env.PROBE_TOKEN) throw new Error('PROBE_TOKEN is not set: export a token (16+ characters) before loading the probe with tests/lib/load.sh and use the same one here');
+    headers['X-Probe-Token'] = process.env.PROBE_TOKEN;
+  }
+  const res = await fetch(u, { headers, signal: AbortSignal.timeout(120000) });
   const text = await res.text();
   try { return JSON.parse(text); } catch (e) { throw new Error(`${u.pathname}${u.search}: HTTP ${res.status}, not JSON: ${text.slice(0, 200)}`); }
 }
@@ -37,6 +45,7 @@ async function probe(cmd, params) {
   return r;
 }
 
+const wipe = () => probe('wipe', { confirm: 'wipe-the-demo' });
 // The demo's headless endpoint. Route tests use this; page tests never do.
 const admin = (cmd, params) => getJson(ADMIN, { cmd, ...(params || {}) });
 
@@ -73,17 +82,24 @@ const WATER = ['Intake', 'Filtration', 'Chemical', 'Distribution', 'Plant'];
 const MFG = ['Mixing', 'Filling', 'Packaging', 'Utilities'];
 const isActive = (a) => a.state.startsWith('Active');
 const isUnacked = (a) => a.state.endsWith('Unacknowledged');
+// Every alarm in the status table, cleared and acknowledged ones included.
+async function allAlarms() {
+  const r = await probe('alarms');
+  return r.alarms.map((a) => ({ ...a, area: (a.source.match(/\/tag:([^/]+)\//) || [])[1] }));
+}
 async function tagValue(path) { return (await tagValues([path]))[path]; }
 
 // Launch a browser with one page on the demo, sized like the laptop screen.
-async function open(page_, path) {
+async function open(page_, path, { timeout = 60000 } = {}) {
   const ctx = await page_.browser.newContext({ viewport: VIEWPORT });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`${GATEWAY}/data/perspective/client/${PROJECT}${path}`, { waitUntil: 'load' });
-  // The nav bar is on every page; once its labels render the session is live.
-  await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout: 60000 });
+  try {
+    await page.goto(`${GATEWAY}/data/perspective/client/${PROJECT}${path}`, { waitUntil: 'load' });
+    // The nav bar is on every page; once its labels render the session is live.
+    await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout });
+  } catch (e) { await ctx.close(); throw e; }
   await page.waitForTimeout(1500);
   page.errors = errors;
   return page;
@@ -91,13 +107,13 @@ async function open(page_, path) {
 
 async function launch() {
   const browser = await chromium.launch();
-  return { browser, open: (path) => open({ browser }, path), close: () => browser.close() };
+  return { browser, open: (path, opts) => open({ browser }, path, opts), close: () => browser.close() };
 }
 
 // Does the page scroll, or does any element scroll inside it? Same threshold as
 // tools/layout-check.js: an overflow of 1-4 px on an auto/scroll axis is a bug.
-async function layoutProblems(page) {
-  return page.evaluate(() => {
+async function layoutProblems(page, { hairlineOnly = false } = {}) {
+  return page.evaluate((hairlineOnly) => {
     const out = [];
     const de = document.documentElement;
     if (de.scrollHeight > de.clientHeight || de.scrollWidth > de.clientWidth) out.push(`page scrolls ${de.scrollHeight}x${de.scrollWidth} > ${de.clientHeight}x${de.clientWidth}`);
@@ -105,7 +121,7 @@ async function layoutProblems(page) {
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden') continue; // Ignition's own closed modal is laid out but not shown
       for (const [ov, sc, cl, ax] of [[cs.overflowY, el.scrollHeight, el.clientHeight, 'y'], [cs.overflowX, el.scrollWidth, el.clientWidth, 'x']]) {
-        if ((ov === 'auto' || ov === 'scroll') && sc > cl && cl > 0) {
+        if ((ov === 'auto' || ov === 'scroll') && sc > cl && cl > 0 && (!hairlineOnly || sc - cl <= 4)) {
           let own = el;
           while (own && !own.getAttribute('data-component-path')) own = own.parentElement;
           out.push(`${(own && own.getAttribute('data-component-path')) || el.className} scrolls on ${ax}: ${sc} > ${cl}`);
@@ -113,10 +129,10 @@ async function layoutProblems(page) {
       }
     }
     return out;
-  });
+  }, hairlineOnly);
 }
 
-module.exports = { writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, assert };
+module.exports = { JOURNAL, wipe, allAlarms, writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, assert };
 
 // ---- the Setup screen ------------------------------------------------------
 // One checklist row, found by its title. The row is the deepest flex container

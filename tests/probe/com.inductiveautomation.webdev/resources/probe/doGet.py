@@ -1,12 +1,23 @@
 def doGet(request, session):
 	"""Test probe: reads the gateway directly, never through AlarmDemo.* scripts.
 
+	    Every command but `arm` needs the X-Probe-Token header (see below).
+	    ?cmd=arm                             first call only: the header's token becomes the one this gateway answers to
+	    ?cmd=disarm                          forget it
 	    ?cmd=tags&paths=[AlarmDemo]a/b,...   value and quality of each tag
 	    ?cmd=tagtree&provider=AlarmDemo      count of tags, alarm definitions, folders; persistence of named tags
 	    ?cmd=alarms[&open=1]                 every alarm in the live status table (open: not Cleared, Acknowledged)
 	    ?cmd=write&paths=..&values=[..]      test set-up: write tags
 	    ?cmd=ackall                          test set-up: acknowledge everything
+	    ?cmd=userschedule&names=a,b          the schedule each demo user is on
+	    ?cmd=setschedule&name=&schedule=     test set-up: move a demo user behind the page's back
+	    ?cmd=delroster&name=                 test set-up: delete a demo roster
+	    ?cmd=makedb&name=Test...             test set-up: make a second SQLite connection
+	    ?cmd=settingsfile                    the demo's alarm-demo-settings.json
+	    ?cmd=shelved                         shelved alarm paths
+	    ?cmd=unshelveall                     test set-up: unshelve the demo's alarms
 	    ?cmd=scan                            project scan: pick up files changed on disk
+	    ?cmd=journalacts[&hours=8&provider=&journal=]  distinct alarms that went active, and how many were acknowledged
 	    ?cmd=journalcount[&hours=8]          events the journal profile returns for the window
 	    ?cmd=activations&areas=A,B&hours=N   activation rows per priority for those areas
 	    ?cmd=rosterset&name=&users=a,b       test set-up: replace a roster's members
@@ -15,7 +26,7 @@ def doGet(request, session):
 	    ?cmd=resource&type=<t>&name=<n>      one gateway config resource (exists, config)
 	    ?cmd=resources&type=<t>              names of a config resource type
 	    ?cmd=people                          users of the default source, schedule names
-	    ?cmd=wipe                            delete everything Setup creates, back to a blank gateway
+	    ?cmd=wipe&confirm=wipe-the-demo      delete everything Setup creates, back to a blank gateway (refused on a shared one)
 
 	Docstring inside the def on purpose: see the demo's own endpoint.
 	"""
@@ -24,6 +35,27 @@ def doGet(request, session):
 
 	params = request['params']
 	cmd = params.get('cmd', '')
+
+	# TEST-ONLY PROJECT. It can write tags and delete what Setup makes, so it answers nobody who does not hold the
+	# token the test run generated: sent in the X-Probe-Token header, armed once by tests/lib/load.sh, held in
+	# gateway memory only (never in a project file) and cleared by `disarm` / tests/lib/unload.sh.
+	# Never load it on a real or shared gateway.
+	KEY = 'alarmDemoProbeToken'
+	sent = ''
+	for h in request.get('headers', {}).keys():
+		if str(h).lower() == 'x-probe-token':
+			sent = str(request['headers'][h])
+	held = system.util.getGlobals().get(KEY)
+	if cmd == 'arm':
+		if held is not None or len(sent) < 16:
+			return {'json': {'ok': False, 'error': 'already armed, or the token is under 16 characters'}}
+		system.util.getGlobals()[KEY] = sent
+		return {'json': {'ok': True}}
+	if held is None or sent != held:
+		return {'json': {'ok': False, 'error': 'not armed for this token'}}
+	if cmd == 'disarm':
+		del system.util.getGlobals()[KEY]
+		return {'json': {'ok': True}}
 
 	def resource(typeId, name):
 		from java.lang import Throwable as JThrowable
@@ -34,6 +66,11 @@ def doGet(request, session):
 
 	def plain(x):
 		return system.util.jsonDecode(system.util.jsonEncode(x))
+
+	def shelvedPaths():
+		# getShelvedPaths returns shelve records that print as "{<alarm path>, usr:..., expiration: ...}"
+		import re
+		return [re.match(r'\{(.*?), usr:', unicode(x)).group(1) for x in system.alarm.getShelvedPaths()]
 
 	QUERIES = {
 		'tables': "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
@@ -99,6 +136,8 @@ def doGet(request, session):
 		if cmd == 'write':
 			# test set-up only: put the plant in a known state without using the demo's own Reset
 			paths = [p for p in params.get('paths', '').split(',') if p]
+			if [p for p in paths if not (p.startswith('[AlarmDemo]') or p.startswith('[edge]'))]:
+				return {'json': {'ok': False, 'error': 'write is limited to the demo providers, [AlarmDemo] and [edge]'}}
 			values = system.util.jsonDecode(params.get('values', '[]'))
 			res = system.tag.writeBlocking(paths, values)
 			return {'json': {'ok': all([r.isGood() for r in res]), 'quality': [unicode(r) for r in res]}}
@@ -106,10 +145,63 @@ def doGet(request, session):
 		if cmd == 'ackall':
 			# test set-up only: clear the board without using the demo's own Acknowledge all
 			ids = [unicode(e.getId()) for e in system.alarm.queryStatus(
-				state=['ActiveUnacked', 'ClearUnacked'], provider=['AlarmDemo'])]
+				state=['ActiveUnacked', 'ClearUnacked'], provider=[params.get('provider', 'AlarmDemo')])]
 			if ids:
 				system.alarm.acknowledge(ids, 'probe set-up', 'probe')
 			return {'json': {'ok': True, 'acknowledged': len(ids)}}
+
+		if cmd == 'userschedule':
+			names = [u for u in params.get('names', '').split(',') if u]
+			out = {}
+			for n in names:
+				u = system.user.getUser('default', n)
+				out[n] = unicode(u.get('schedule')) if u is not None else None
+			return {'json': {'ok': True, 'schedules': out}}
+
+		if cmd == 'setschedule':
+			# test set-up: put a demo user on a schedule behind the page's back
+			name = params.get('name', '')
+			if name not in ('jsmith', 'achen', 'rpatel', 'dwilson', 'moconnor', 'shaddad', 'tnguyen'):
+				return {'json': {'ok': False, 'error': 'only the demo users'}}
+			u = system.user.getUser('default', name)
+			u.set('schedule', params.get('schedule', 'Always'))
+			system.user.editUser('default', u)
+			return {'json': {'ok': True}}
+
+		if cmd == 'delroster':
+			name = params.get('name', '')
+			if name not in ('Operations', 'Maintenance', 'Management'):
+				return {'json': {'ok': False, 'error': 'only the demo rosters'}}
+			res = resource('roster-config', name)
+			if res is not None:
+				system.config.delete(moduleId='ignition', typeId='roster-config', name=name, signature=res.getSignature(), actor='probe')
+			return {'json': {'ok': True}}
+
+		if cmd == 'makedb':
+			name = params.get('name', '')
+			if not name.startswith('Test'):
+				return {'json': {'ok': False, 'error': 'only Test* connections'}}
+			cfg = {'connectURL': 'jdbc:sqlite:${data}/' + name + '.db', 'driver': 'SQLite', 'translator': 'SQLITE', 'username': '', 'password': None,
+			       'connectionProps': '', 'connectionResetParams': '', 'defaultTransactionLevel': 'DEFAULT', 'evictionRate': -1, 'evictionTests': 3,
+			       'evictionTime': 1800000, 'failoverMode': 'STANDARD', 'failoverProfile': '', 'includeSchemaInTableName': False, 'poolInitSize': 0,
+			       'poolMaxActive': 4, 'poolMaxIdle': 8, 'poolMaxWait': 5000, 'poolMinIdle': 0, 'slowQueryLogThreshold': 60000, 'testOnBorrow': True,
+			       'testOnReturn': False, 'testWhileIdle': False, 'validationQuery': 'SELECT 1', 'validationSleepTime': 10000}
+			system.config.create(moduleId='ignition', typeId='database-connection', name=name, config=cfg, description='test', actor='probe')
+			return {'json': {'ok': True}}
+
+		if cmd == 'settingsfile':
+			f = File('data/alarm-demo-settings.json')
+			text = unicode(open(f.getAbsolutePath()).read()) if f.exists() else None
+			return {'json': {'ok': True, 'exists': f.exists(), 'config': system.util.jsonDecode(text) if text else None}}
+
+		if cmd == 'shelved':
+			return {'json': {'ok': True, 'paths': sorted(shelvedPaths())}}
+
+		if cmd == 'unshelveall':
+			paths = [x for x in shelvedPaths() if x.startswith('prov:%s:' % params.get('provider', 'AlarmDemo'))]
+			if paths:
+				system.alarm.unshelve(paths)
+			return {'json': {'ok': True, 'unshelved': len(paths)}}
 
 		if cmd == 'scan':
 			# pick up project files changed on disk (tests/lib/break.sh edits the gateway's copy)
@@ -120,8 +212,30 @@ def doGet(request, session):
 			from java.util import Date
 			end = Date()
 			start = Date(end.getTime() - int(params.get('hours', '8')) * 3600000)
-			evts = system.alarm.queryJournal(journalName=params.get('name', 'AlarmDemo'), startDate=start, endDate=end)
-			return {'json': {'ok': True, 'count': len(list(evts))}}
+			evts = list(system.alarm.queryJournal(journalName=params.get('journal', 'AlarmDemo'), startDate=start, endDate=end))
+			areas = [a for a in params.get('areas', '').split(',') if a]
+			prov = params.get('provider', 'AlarmDemo')
+			if areas:
+				evts = [e for e in evts if [a for a in areas if unicode(e.getSource()).startswith('prov:%s:/tag:%s/' % (prov, a))]]
+			return {'json': {'ok': True, 'count': len(evts)}}
+
+		if cmd == 'journalacts':
+			# distinct alarms that went active in the window, counted from the journal's own events (works on Edge)
+			from java.util import Date
+			end = Date()
+			start = Date(end.getTime() - int(params.get('hours', '8')) * 3600000)
+			prov = params.get('provider', 'AlarmDemo')
+			ids = set()
+			acked = set()
+			areas = [a for a in params.get('areas', '').split(',') if a]
+			for e in system.alarm.queryJournal(journalName=params.get('journal', 'AlarmDemo'), source=['prov:%s:*' % prov], startDate=start, endDate=end):
+				if areas and not [a for a in areas if unicode(e.getSource()).startswith('prov:%s:/tag:%s/' % (prov, a))]:
+					continue
+				if e.getActiveData() is not None:
+					ids.add(unicode(e.getId()))
+				if e.getAckData() is not None:
+					acked.add(unicode(e.getId()))
+			return {'json': {'ok': True, 'activations': len(ids), 'acknowledged': len(ids & acked)}}
 
 		if cmd == 'activations':
 			# activation rows (eventtype 0) per priority for the given areas, over the last N hours
@@ -139,6 +253,8 @@ def doGet(request, session):
 
 		if cmd == 'rosterset':
 			name = params.get('name', '')
+			if name not in ('Operations', 'Maintenance', 'Management'):
+				return {'json': {'ok': False, 'error': 'only the demo rosters can be set'}}
 			res = resource('roster-config', name)
 			cfg = {'users': [{'profile': 'default', 'userId': u} for u in params.get('users', '').split(',') if u]}
 			system.config.replace(moduleId='ignition', typeId='roster-config', name=name, config=cfg, signature=res.getSignature(), actor='probe')
@@ -165,6 +281,10 @@ def doGet(request, session):
 
 		if cmd == 'resource':
 			res = resource(params.get('type', ''), params.get('name', ''))
+			if params.get('singleton', ''):
+				# a singleton resource has no name segment (Edge's settings), so find it by listing the type
+				found = list(system.config.getResources(moduleId='ignition', typeId=params.get('type', '')))
+				res = found[0] if found else None
 			if res is None:
 				return {'json': {'ok': True, 'exists': False}}
 			return {'json': {'ok': True, 'exists': True, 'config': plain(res.getConfig())}}
@@ -183,6 +303,15 @@ def doGet(request, session):
 			return {'json': {'ok': True, 'users': users, 'schedules': scheds}}
 
 		if cmd == 'wipe':
+			# Deletes only the demo's own named resources, and only on a gateway that holds nothing else of
+			# anyone's: another tag provider, another database connection or another project is a shared gateway.
+			if params.get('confirm', '') != 'wipe-the-demo':
+				return {'json': {'ok': False, 'error': 'wipe needs confirm=wipe-the-demo'}}
+			providers = [unicode(r.getName()) for r in system.config.getResources(moduleId='ignition', typeId='tag-provider')]
+			conns = [unicode(r.getName()) for r in system.config.getResources(moduleId='ignition', typeId='database-connection')]
+			others = [x for x in providers if x not in ('System', 'default', 'AlarmDemo', 'edge')] + [x for x in conns if x != 'AlarmDemoDB' and not x.startswith('Test')]
+			if others:
+				return {'json': {'ok': False, 'error': 'refusing to wipe a gateway that also holds: ' + ', '.join(others)}}
 			done = []
 			for typeId, name in [('alarm-journal', 'AlarmDemo'), ('tag-provider', 'AlarmDemo')]:
 				res = resource(typeId, name)

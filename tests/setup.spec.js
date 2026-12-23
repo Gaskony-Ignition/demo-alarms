@@ -20,14 +20,14 @@ const TIMER_TAGS = ['Intake/RawTurbidity', 'Mixing/BatchTemperature', 'Live/Wate
 
 const reopen = async () => { if (page) await page.context().close(); page = await L.open('/setup'); };
 const status = (t) => g.rowStatus(page, t);
-const ready = (t) => g.until(`row "${t}" to read READY`, async () => (await status(t)) === 'READY', { within: 30000, every: 250 });
+const ready = (t) => g.until(`row "${t}" to read READY`, async () => (await status(t)) === 'READY', { within: 8000, every: 250 });
 
 before(async () => { L = await g.launch(); });
 after(async () => { await L.close(); });
 
 describe('Setup screen, one Create button at a time, from a blank gateway', () => {
   before(async () => {
-    await g.probe('wipe');
+    await g.wipe();
     await reopen();
   });
 
@@ -109,6 +109,10 @@ describe('Setup screen, one Create button at a time, from a blank gateway', () =
     assert.deepEqual(PEOPLE.filter((u) => !p.users.map((x) => x.toLowerCase()).includes(u)), []);
     assert.deepEqual((await g.probe('resources', { type: 'roster-config' })).names.filter((n) => ['Operations', 'Maintenance', 'Management'].includes(n)).sort(),
       ['Maintenance', 'Management', 'Operations']);
+    // the schedules carry the shift times, not just the names
+    const night = await g.probe('resource', { type: 'schedule', name: 'Night Shift' });
+    assert.equal(night.config.settings.allDayTime, '22:00-24:00,0:00-6:00');
+    assert.equal((await g.probe('resource', { type: 'schedule', name: 'Day Shift' })).config.settings.allDayTime, '6:00-14:00');
     const ops = await g.probe('resource', { type: 'roster-config', name: 'Operations' });
     assert.deepEqual(ops.config.users.map((u) => u.userId).sort(), ['achen', 'jsmith', 'rpatel']);
     assert.ok(ops.config.users.every((u) => u.profile === 'default'));
@@ -138,7 +142,7 @@ describe('Setup screen, one Create button at a time, from a blank gateway', () =
 
 describe('Setup screen, the one button, from a blank gateway', () => {
   before(async () => {
-    await g.probe('wipe');
+    await g.wipe();
     await reopen();
   });
 
@@ -167,5 +171,83 @@ describe('Setup screen, the one button, from a blank gateway', () => {
     // history is only added to by the live journal (a few events), never rebuilt
     assert.ok((await g.probe('sql', { q: 'count' })).rows[0][0] - rows < 50);
     assert.deepEqual((await g.probe('tagtree')).counts, t.counts);
+  });
+});
+
+describe('Setup screen, the other buttons, on a gateway that is set up', () => {
+  const ROSTERS_ORIGINAL = { Operations: ['achen', 'jsmith', 'rpatel'] };
+  const members = async (n) => (await g.probe('resource', { type: 'roster-config', name: n })).config.users.map((u) => u.userId).sort();
+  before(async () => { await g.ensureSetUp(L); await reopen(); });
+  after(async () => { await g.ensureSetUp(L); });
+
+  test('Re-check reads the gateway again: a roster deleted behind the page shows MISSING only after it, and Create brings it back', async () => {
+    assert.equal(await status('On-call rosters'), 'READY');
+    await g.probe('delroster', { name: 'Operations' });
+    // the screen is bound to its last check, so it still says READY
+    assert.equal(await status('On-call rosters'), 'READY');
+    await page.getByText('Re-check', { exact: true }).click();
+    await g.until('the rosters row to read MISSING', async () => (await status('On-call rosters')) === 'MISSING', { within: 8000, every: 250 });
+    assert.match(await g.rowDetail(page, 'On-call rosters'), /missing: Operations/);
+    await g.clickCreate(page, 'On-call rosters');
+    await ready('On-call rosters');
+    assert.deepEqual(await members('Operations'), ROSTERS_ORIGINAL.Operations);
+  });
+
+  test('Use this one points the demo at the connection named in the box, and nothing else', async () => {
+    await g.probe('makedb', { name: 'TestDemoDB2' });
+    const box = page.getByPlaceholder('database connection name');
+    const use = async (name) => {
+      await box.click();
+      await box.press('Control+a');
+      await box.pressSequentially(name, { delay: 20 });
+      await box.press('Enter'); // the box commits its value on Enter or blur
+      await page.getByText('Use this one', { exact: true }).click();
+    };
+    try {
+      await use('TestDemoDB2');
+      await g.until('the settings file to name it', async () => (await g.probe('settingsfile')).config?.db === 'TestDemoDB2', { within: 8000, every: 250 });
+      // the demo now reads and writes through the other connection: its row answers, the journal profile (still
+      // on the first) no longer matches, and the demo's own tables are not on the new one
+      await g.until('the database row to name it', async () => /connection 'TestDemoDB2' answered/.test(await g.rowDetail(page, 'Database connection')), { within: 8000, every: 250 });
+      await g.until('the profile row to disagree', async () => /writes to 'AlarmDemoDB', not 'TestDemoDB2'/.test(await g.rowDetail(page, 'Alarm journal profile')), { within: 8000, every: 250 });
+      assert.match(await page.getByText(/settings are kept at/).innerText(), /from the settings file/);
+      // the first connection and the demo's data were not touched
+      assert.equal((await g.probe('resource', { type: 'database-connection', name: 'AlarmDemoDB' })).exists, true);
+    } finally {
+      await use('AlarmDemoDB');
+      await g.until('the settings file to name the first again', async () => (await g.probe('settingsfile')).config?.db === 'AlarmDemoDB', { within: 8000, every: 250 });
+      await g.probe('dropdb', { name: 'TestDemoDB2' });
+    }
+    await g.until('the profile row to agree again', async () => (await status('Alarm journal profile')) === 'READY', { within: 8000, every: 250 });
+  });
+
+  test('Reset rosters and shifts puts the rosters and everyone back on the shifts the demo was designed around', async () => {
+    await g.probe('rosterset', { name: 'Operations', users: 'jsmith' });
+    await g.probe('setschedule', { name: 'jsmith', schedule: 'Night Shift' });
+    await g.probe('setschedule', { name: 'tnguyen', schedule: 'Always' });
+    await page.getByText('Reset rosters and shifts', { exact: true }).click();
+    await g.until('the rosters back', async () => JSON.stringify(await members('Operations')) === JSON.stringify(ROSTERS_ORIGINAL.Operations), { within: 15000, every: 500 });
+    await g.until('the shifts back', async () => {
+      const s = (await g.probe('userschedule', { names: 'jsmith,tnguyen,achen' })).schedules;
+      return s.jsmith === 'Day Shift' && s.tnguyen === 'Day Shift' && s.achen === 'Night Shift';
+    }, { within: 15000, every: 500 });
+    assert.match(await g.busyLine(page).innerText(), /shift schedules, people and on-call rosters created/);
+  });
+
+  test('Rebuild 30-day history replaces the history with 30 days of it and reports the rows it wrote', async () => {
+    // start from a short history so the button has something to change (set up through the probe-free route: it is not under test)
+    await g.admin('backfill', { days: '3', perDay: '10' });
+    await g.until('the short history', async () => { const sp = (await g.probe('sql', { q: 'span' })).rows[0].map(Number); return (sp[1] - sp[0]) / 86400000 < 3.5; }, { within: 15000, every: 500 });
+    const short = (await g.probe('sql', { q: 'span' })).rows[0].map(Number);
+    assert.ok((short[1] - short[0]) / 86400000 < 3.5, 'the history starts out short');
+    await page.getByText('Rebuild 30-day history', { exact: true }).click();
+    await g.until('the rebuild to report', async () => /history rebuilt: \d+ journal rows/.test(await g.busyLine(page).innerText()), { within: 60000, every: 500 });
+    const reported = Number((await g.busyLine(page).innerText()).match(/history rebuilt: (\d+) journal rows/)[1]);
+    const count = (await g.probe('sql', { q: 'count' })).rows[0][0];
+    assert.ok(count >= reported && count - reported < 50, `table ${count}, reported ${reported}`);
+    const span = (await g.probe('sql', { q: 'span' })).rows[0].map(Number);
+    const days = (span[1] - span[0]) / 86400000;
+    assert.ok(days > 28 && days < 31.5, `history spans ${days} days`);
+    assert.ok(reported > 1000);
   });
 });

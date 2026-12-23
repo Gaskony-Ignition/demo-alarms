@@ -126,7 +126,7 @@ def ackAll(notes="Acknowledged from the demo control panel"):
 	events = [
 		str(e.getId())
 		for e in system.alarm.queryStatus(
-			state=["ActiveUnacked", "ClearUnacked"], provider=["AlarmDemo"]
+			state=["ActiveUnacked", "ClearUnacked"], provider=[AlarmDemo.alarms.PROVIDER]
 		)
 	]
 	if events:

@@ -716,7 +716,7 @@
                 "padding": "12px",
                 "gap": "8px",
                 "classes": "ad-card",
-                "minHeight": "300px"
+                "minHeight": "299px"
               }
             },
             "children": [

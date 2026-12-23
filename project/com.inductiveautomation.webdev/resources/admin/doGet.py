@@ -99,7 +99,7 @@ def doGet(request, session):
 			from java.util import Date
 			end = Date()
 			start = Date(end.getTime() - 8 * 3600000)
-			name = params.get('name', 'AlarmDemo')
+			name = params.get('name', AlarmDemo.edition.journalName())
 			evts = system.alarm.queryJournal(
 				journalName=name, startDate=start, endDate=end)
 			rows = []

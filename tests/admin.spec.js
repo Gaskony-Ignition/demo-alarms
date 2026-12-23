@@ -167,18 +167,19 @@ describe('commands that change the plant', () => {
     assert.deepEqual(Object.values(v).map((x) => x.value), ['None', false, 'None', false, false, false]);
   });
 
-  test('ackall acknowledges every unacknowledged alarm and says how many', async () => {
+  test('ackall acknowledges every unacknowledged alarm, says exactly how many, and leaves none', async () => {
     await g.quietPlant();
-    await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true, 'Utilities/DemoScenario': 'LineJam', 'Utilities/DemoScenarioActive': true });
-    await g.until('three unacknowledged alarms', async () => (await g.openAlarms()).filter(g.isUnacked).length >= 3, { within: 30000, every: 500 });
-    // the plant keeps raising alarms, so count at the moment of the call: the answer must be between what was waiting
-    // just before and just after it
-    const lo = (await g.openAlarms()).filter(g.isUnacked).length;
+    // Two faults and no scenario: the alarm set is two and stays two for far longer than this test (scenarios add
+    // follow-on alarms after about half a minute).
+    await g.writeTags({ 'Distribution/HighLiftPump01/Fault': true, 'Intake/RawWaterPump02/Fault': true });
+    await g.until('exactly two unacknowledged alarms', async () => (await g.openAlarms()).filter(g.isUnacked).length === 2, { within: 20000, every: 250 });
+    const waiting = (await g.openAlarms()).filter(g.isUnacked).length;
     const r = await g.admin('ackall');
-    const hi = lo + 3;
     assert.equal(r.ok, true);
-    assert.ok(r.acknowledged >= lo && r.acknowledged <= hi, `acknowledged ${r.acknowledged}, waiting before ${lo}`);
-    assert.equal((await g.openAlarms()).filter(g.isUnacked).length <= 1, true);
+    assert.equal(r.acknowledged, waiting, `acknowledged ${r.acknowledged}, waiting ${waiting}`);
+    assert.equal((await g.openAlarms()).filter(g.isUnacked).length, 0);
+    // nothing left to acknowledge: the next call says 0
+    assert.equal((await g.admin('ackall')).acknowledged, 0);
     await g.quietPlant();
   });
 
@@ -201,7 +202,7 @@ describe('commands that change the plant', () => {
 });
 
 describe('commands that set up the gateway, from a blank gateway', () => {
-  before(async () => { await g.probe('wipe'); });
+  before(async () => { await g.wipe(); });
   after(async () => { await g.ensureSetUp(L); });
 
   test('check reports every item and changes nothing', async () => {
@@ -250,7 +251,7 @@ describe('commands that set up the gateway, from a blank gateway', () => {
   });
 
   test('setup creates what is missing and is safe to run twice; force puts edited rosters back', async () => {
-    await g.probe('wipe');
+    await g.wipe();
     const first = await g.admin('setup');
     assert.equal(first.ok, true);
     assert.equal(first.setup.ok, true, JSON.stringify(first.setup.errors));

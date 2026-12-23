@@ -1,6 +1,7 @@
 // Measure the Setup screen, and screenshot it, in ONE Perspective session.
 //
 //   PLAYWRIGHT=<path> node tools/verify-setup.js http://host:8588 Edge out.png
+//   EXPECT_EDITION=edge node tools/verify-setup.js ...        (default standard; exits 1 on any FAIL line)
 //
 // TWO things this exists for.
 //
@@ -24,9 +25,18 @@ const TITLES = ["Edge visualization module", "Database connection",
 (async () => {
   const [base, project, out] = process.argv.slice(2);
   const b = await chromium.launch();
-  const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
-  await p.goto(`${base}/data/perspective/client/${project}/setup`,
-               { waitUntil: 'networkidle', timeout: 45000 });
+  // Edge caps concurrent sessions and keeps a closed page's session for a while, so wait (up to four minutes) for the
+  // nav bar to appear rather than measure a "Sessions Exceeded" page. Nothing is measured until a session is live.
+  let p;
+  for (let i = 0; i < 16; i++) {
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 640 } });
+    p = await ctx.newPage();
+    await p.goto(`${base}/data/perspective/client/${project}/setup`, { waitUntil: 'load', timeout: 45000 });
+    if (await p.getByText('Demo Control', { exact: true }).first().waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
+    await ctx.close();
+    if (i === 15) { console.error('verify-setup: no Perspective session opened in four minutes'); await b.close(); process.exit(2); }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
   const banner = p.locator('text=No Connection to Gateway').first();
   for (let i = 0; i < 30; i++) {
     if (!(await banner.isVisible().catch(() => false))) break;
@@ -58,6 +68,13 @@ const TITLES = ["Edge visualization module", "Database connection",
       o.rows.push({ title: t, present: shown(el), top: Math.round(r.top),
                     bottom: Math.round(r.bottom) });
     }
+    o.scrolls = [];
+    const de = document.documentElement;
+    if (de.scrollHeight > de.clientHeight) o.scrolls.push('page ' + de.scrollHeight + '>' + de.clientHeight);
+    for (const el of document.querySelectorAll('*')) {
+      const cs = getComputedStyle(el);
+      if (cs.visibility !== 'hidden' && (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight && el.clientHeight > 0) o.scrolls.push(el.className.toString().slice(0, 30) + ' ' + el.scrollHeight + '>' + el.clientHeight);
+    }
     o.visible.rebuildButton = shown(smallestWith('Rebuild 30-day history'));
     o.visible.setUpButton = shown(smallestWith('Set up this gateway'));
     // The card's own heading, which the demo renders in upper case, versus the
@@ -77,6 +94,22 @@ const TITLES = ["Edge visualization module", "Database connection",
               (clipped.length ? ' -> ' + clipped.map(r => r.title).join(', ') : ''));
   console.log('visible controls:', JSON.stringify(res.visible));
   if (out) { await p.screenshot({ path: out }); console.log('shot:', out); }
+
+  // Assertions, so no person has to read the numbers. EXPECT_EDITION=standard (default) or edge.
+  const edge = (process.env.EXPECT_EDITION || 'standard') === 'edge';
+  const absent = res.rows.filter((r) => !r.present).map((r) => r.title);
+  const wantAbsent = edge ? ['Database connection', 'Journal tables', '30 days of history'] : ['Edge visualization module'];
+  const fails = [];
+  const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what); };
+  check(JSON.stringify(absent.sort()) === JSON.stringify(wantAbsent.slice().sort()),
+        `rows absent are exactly [${wantAbsent.join(', ')}] (got [${absent.join(', ')}])`);
+  check(seen.length === TITLES.length - wantAbsent.length, `${TITLES.length - wantAbsent.length} rows visible (got ${seen.length})`);
+  check(clipped.length === 0, 'no row is clipped by the viewport');
+  check(res.visible.setUpButton === true, 'Set up this gateway is on screen');
+  check(res.visible.rebuildButton === !edge, `Rebuild 30-day history is ${edge ? 'absent' : 'on screen'}`);
+  check(res.visible.databaseCardHeadings >= (edge ? 0 : 1) && (edge ? res.visible.databaseCardHeadings === 0 : true),
+        `the database card is ${edge ? 'absent' : 'on screen'}`);
+  check(res.scrolls.length === 0, `no scroll bar on the page or inside it (got ${JSON.stringify(res.scrolls)})`);
   await b.close();
-  process.exit(clipped.length ? 1 : 0);
+  process.exit(fails.length ? 1 : 0);
 })();

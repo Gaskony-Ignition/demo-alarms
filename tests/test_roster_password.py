@@ -30,8 +30,11 @@ def load(draws):
     queue = list(draws)
     uuid = types.ModuleType("java.util")
     uuid.UUID = types.SimpleNamespace(randomUUID=lambda: queue.pop(0))
-    sys.modules["java"] = types.ModuleType("java")
-    sys.modules["java.util"] = uuid
+    lang = types.ModuleType("java.lang")
+    lang.Throwable = type("Throwable", (Exception,), {})
+    java = types.ModuleType("java")
+    java.util, java.lang = uuid, lang
+    sys.modules["java"], sys.modules["java.util"], sys.modules["java.lang"] = java, uuid, lang
     log = types.SimpleNamespace(warn=lambda m: None, info=lambda m: None, error=lambda m: None)
     created = []
 
