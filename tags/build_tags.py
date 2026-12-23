@@ -35,7 +35,7 @@ def folder(name, *children):
     return {"name": name, "tagType": "Folder", "tags": list(children)}
 
 
-def mem(name, dtype, value, **kw):
+def mem(name, dtype, value, persist=False, **kw):
     tag = {
         "name": name,
         "tagType": "AtomicTag",
@@ -43,6 +43,11 @@ def mem(name, dtype, value, **kw):
         "dataType": dtype,
         "value": value,
     }
+    # The PlantSim timer writes almost every tag once a second, and Database value persistence fsyncs the
+    # provider's valueStore.idb on every write, even of the same value. Only the selectors a person sets
+    # (persist=True) keep the provider's default, so they survive a restart.
+    if not persist:
+        tag["valuePersistence"] = "None"
     alarms = kw.pop("alarms", None)
     tag.update(kw)
     if alarms:
@@ -813,8 +818,8 @@ AREAS["Utilities"] = [
     # Manufacturing's own scenario selector. One shared scenario tag meant a
     # water scenario showed in the Manufacturing header, and the two plants
     # could not be driven independently.
-    boolean("DemoScenarioActive"),
-    mem("DemoScenario", "String", "None"),
+    boolean("DemoScenarioActive", persist=True),
+    mem("DemoScenario", "String", "None", persist=True),
     boolean(
         "LineCommsFault",
         alarms=[
@@ -862,9 +867,9 @@ AREAS["Plant"] = [
             )
         ],
     ),
-    mem("PlantMode", "String", "Auto"),
-    boolean("DemoScenarioActive"),
-    mem("DemoScenario", "String", "None"),
+    mem("PlantMode", "String", "Auto", persist=True),
+    boolean("DemoScenarioActive", persist=True),
+    mem("DemoScenario", "String", "None", persist=True),
 ]
 
 

@@ -4,6 +4,8 @@ Creates the tag provider, tags, SQLite connection, journal profile and tables,
 schedules, users, rosters and history. check() reports; run() creates.
 """
 
+import sys
+
 # DB and PROVIDER are defined once, in AlarmDemo.alarms.
 DB = AlarmDemo.alarms.db   # a function: call DB() for the connection name
 PROVIDER = AlarmDemo.alarms.PROVIDER
@@ -28,7 +30,9 @@ PROBE_TAGS = ["Intake/RawTurbidity", "Plant/DemoScenario", "Live/Duty"]
 TAG_PROVIDER_CONFIG = {
 	"profile": {
 		"allowBackfill": False,
-		"enableTagReferenceStore": True,
+		# The store (references.idb) is rewritten on every script tag read or write, and the PlantSim timer
+		# does dozens a second; nothing here uses it.
+		"enableTagReferenceStore": False,
 		"type": "STANDARD",
 	},
 	"settings": {
@@ -40,6 +44,94 @@ TAG_PROVIDER_CONFIG = {
 		"writePermissions": {"securityLevels": [], "type": "AllOf"},
 	},
 }
+
+
+PROVIDER_RETRY_SECONDS = 60          # a failed tuneProvider() is tried again this often, not every tick
+PROVIDER_RESTART_WAIT_SECONDS = 30   # the longest to wait for the provider to take tag calls after the edit
+
+# Epoch millis before which tuneProvider() does nothing; None once the provider is done for this gateway start.
+_tuneAt = 0
+
+
+def tuneProvider():
+	"""Once per gateway start, bring an existing provider up to date with what Setup now creates; never raises.
+
+	A provider and tags made by an earlier version have the tag reference store on and the timer-written tags
+	persisted. This turns the store off (not on Edge, whose provider the platform owns) and merges
+	valuePersistence into the tags that differ, so a scenario a person chose is not reset. PlantSim calls it each
+	second; a failure, or no provider yet, is looked at again in PROVIDER_RETRY_SECONDS."""
+	global _tuneAt
+	now = system.date.now().getTime()
+	if _tuneAt is None or now < _tuneAt:
+		return
+	try:
+		res = _resource("tag-provider", PROVIDER)
+		if res is not None:
+			if not AlarmDemo.edition.isEdge():
+				config = _config(res)
+				# Compared as text: jsonDecode hands back a Java Boolean, which is never `is False`, so a boolean
+				# comparison always differs and restarts the provider at every start.
+				if unicode(config["profile"].get("enableTagReferenceStore")).lower() != u"false":
+					config["profile"]["enableTagReferenceStore"] = False
+					system.config.replace(moduleId="ignition", typeId="tag-provider", name=PROVIDER,
+										  config=config, signature=res.getSignature(),
+										  actor="AlarmDemo.setup")
+					LOG.info("turned the tag reference store off on provider '%s'" % PROVIDER)
+					_waitForProvider()
+			base = u"[%s]" % PROVIDER
+			# One Provider node, the areas under its "tags".
+			existing = system.tag.getConfiguration(base, True)[0].get("tags")
+			patch = persistencePatch(AlarmDemo.tagdata.tags(), existing)
+			if patch:
+				system.tag.configure(base, patch, u"m")
+				LOG.info("set valuePersistence on tags of provider '%s' that did not have it" % PROVIDER)
+			_tuneAt = None
+			return
+	except:
+		LOG.warn("could not tune tag provider '%s', trying again in %ss: %s"
+				 % (PROVIDER, PROVIDER_RETRY_SECONDS, sys.exc_info()[1]))
+	_tuneAt = now + PROVIDER_RETRY_SECONDS * 1000
+
+
+def persistencePatch(wanted, existing):
+	"""The merge payload that sets valuePersistence on the tags of `wanted` that are in `existing` without it.
+
+	Each leaf carries only its name and the one property, so a merge changes nothing else on the tag. A tag that
+	is not there is left out: a merge would create it as a bare shell. [] when nothing differs."""
+	present = {}
+	for node in existing or []:
+		present[node.get("name")] = node
+	patch = []
+	for want in wanted:
+		node = present.get(want.get("name"))
+		if node is None:
+			continue
+		if want.get("tagType") == "Folder":
+			children = persistencePatch(want.get("tags", []), node.get("tags"))
+			if children:
+				patch.append({"name": want["name"], "tagType": "Folder", "tags": children})
+		elif want.get("valuePersistence") is not None:
+			# An absent property is the provider's default, which is not the same as "None".
+			current = node.get("valuePersistence")
+			if current is None or unicode(current) != unicode(want["valuePersistence"]):
+				patch.append({"name": want["name"], "valuePersistence": want["valuePersistence"]})
+	return patch
+
+
+def _waitForProvider():
+	"""Block until the provider takes tag calls after its config edit, or PROVIDER_RESTART_WAIT_SECONDS pass."""
+	# It is down for tens of milliseconds, and meanwhile a read says Bad_NotFound and system.tag.exists says False.
+	# The provider root exists again as soon as it is back, with or without tags in it. browse() would do too, but
+	# the gateway logs an error with a stack trace each time it is called on a provider that is not there.
+	from java.lang import Thread as JThread
+	deadline = system.date.now().getTime() + PROVIDER_RESTART_WAIT_SECONDS * 1000
+	while system.date.now().getTime() < deadline:
+		try:
+			if system.tag.exists(u"[%s]" % PROVIDER):
+				return
+		except:
+			pass
+		JThread.sleep(500)
 
 
 def journalConfig(datasource):

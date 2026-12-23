@@ -25,6 +25,8 @@ def doGet(request, session):
 	                                missing profile apart from an empty one
 	    ?cmd=ackall                 acknowledge everything
 	    ?cmd=version                which build this gateway is running
+	    ?cmd=persistence&paths=a,b  each tag's own valuePersistence, "<unset>" for
+	                                the provider default; for check-gateway-writes.js
 
 	`status` reports the water plant's tags; the alarm counts in it cover
 	whichever site is selected.
@@ -63,6 +65,13 @@ def doGet(request, session):
 		if cmd == 'scenario':
 			name = AlarmDemo.demo.setScenario(params.get('name', 'None'))
 			return {'json': {'ok': True, 'scenario': name}}
+
+		if cmd == 'persistence':
+			out = {}
+			for path in params.get('paths', '').split(','):
+				cfg = system.tag.getConfiguration('[AlarmDemo]' + path, False)[0]
+				out[path] = unicode(cfg['valuePersistence']) if 'valuePersistence' in cfg.keys() else u'<unset>'
+			return {'json': {'ok': True, 'persistence': out}}
 
 		if cmd == 'version':
 			return {'json': {'ok': True,
