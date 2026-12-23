@@ -358,3 +358,81 @@ scan. Two I interrupted by hand once and restored from a fresh build before cont
   password for the session, not stored.
 - Edge's probe lives inside the Edge project because Edge allows one project.
 - Throwaway containers were stopped and removed (`docker ps -a` empty) and the Docker daemon stopped.
+
+---
+
+# Round 3 (review of `89f3d6b`; branch `cloud/gas-562`, now at `b70c2da`)
+
+Each item, in the reviewer's order. Lint before the push: `lint-gate: pass - 0 new, 0 baseline, 2 excepted, 0 warnings`.
+
+1. **Overview priority colour.** `tests/screens.spec.js` "the Overview has its own Whole row / Priority only switch, and it
+   recolours the active-alarm table" clicks the Overview's own buttons and reads the table's class and the computed
+   fills (Whole row paints the row; Priority only leaves every cell bare and the chip carries the colour), then checks the
+   Alarm Status table follows the same session setting. Break: Priority only selects Whole row on the Overview, test fails.
+2. **Escalation row by row.** The popup's five rows are read and each priority's own row compared (notifies, when,
+   escalates to, after how long), and the order. Break: the Critical and High escalation targets swapped in
+   `roster.ESCALATION`, test fails (both screens).
+3. **Rows added:** keyboard activation of the sidebar links and the PlantSim timer (and the probe, `unload-edge`, the
+   login precedence). The keyboard test focuses each of the nine links, presses Enter and then Space and checks the page
+   and its title; another key does not navigate. Breaks: Space not handled; every key handled. PlantSim points at the
+   scenario-effect tests in `plant.spec.js`, the Setup tag test (a tag the timer writes moves) and the write-volume check.
+4. **Parity.** The fixed 2 s sleep is gone: the test waits for the acknowledgements, then for two equal readings of the
+   journal table's count. That uncovered a real defect, below.
+5. **Journal windows.** The count is now held to the journal's rows exactly (`eventrows` in the probe: SQL rows for the
+   site and window, Diagnostic excluded because the table's default filters list Low to Critical), for all four windows
+   on Water and for Manufacturing; the test then causes events (Line jam) and requires the table to gain exactly the rows
+   the journal gained. I dropped my "none are Water's" claim: Water's own events keep arriving, so Water is held to the
+   journal exactly instead. Breaks: the table given both sites' areas; 30 days selects 24 hours.
+6. **Probe wipe** checks for any project other than the demo, the probe and `Edge`, and the comment says it also removes
+   the seven demo users. `tests/probe.spec.js` imports a second project, requires wipe to refuse with it named and
+   nothing deleted. Break: remove the project check, test fails.
+7. **Probe authentication.** The first-caller `arm` is gone. The WebDev resource requires a logged-in Administrator (HTTP
+   Basic) and `PROBE_TOKEN` no longer exists; `tests/probe.spec.js` checks no login and a wrong password give 401. Break:
+   `require-auth` false, test fails. Edge: `tests/lib/load-edge.sh` no longer arms anything, and
+   `tests/lib/unload-edge.sh` (suite `unload-edge`) removes the probe resource, restarts and requires 404; it printed
+   `unload-edge.sh: the probe is gone from Edge (HTTP 404)`.
+8. **Stand-in packager.** `docs/TESTING.md` says what it does not cover (the real library's readme/a11y/lint gates, anything
+   it would add, filter or rename, its zip layout rules). `tests/edge.spec.js` compares both zips with
+   `git ls-files project/`. Breaks: an untracked file under `project/`; a tracked view deleted.
+9. **Import precedence.** `--url`, then the credentials file's entry for the gateway name, then the environment; a file with
+   no entry no longer shadows the environment login (`--dry-run` prints the resolved gateway and user, never the
+   password). `tests/tools.spec.js` (6 tests, suite `tools`). Break: the old condition back, test fails.
+10. **`_readRoster`** reads through `system.config`; `_configDir` and the `os` import are gone. The Notifications add/remove
+   test reads the demo's own `rosters` route straight after the gateway shows the change, no waiting. Break: the reader
+   finds no roster, test fails. Honest limit: the read and the write use the same API, so this proves the reader is used,
+   not that the old file read would have been stale.
+
+## Defects the tests found this round
+
+- **Parity differed by a rounding rule.** On a day averaging exactly 67.55 minutes to acknowledge, SQLite's `ROUND` gives
+  67.6 and Python's `round` 67.5, so `?cmd=parity` answered `ok:false` (it failed 6 runs in a row on that history, which
+  is random per rebuild). `journalq._sqlRound` rounds half up on the decimal digits. `tests/test_journalq_rounding.py`
+  tests the function; its second test only checks the daily-ack code uses it, so the unit break-check is weak. The
+  end-to-end parity check cannot be made to fail on demand (it needs a history with such a day).
+- **`load.sh` raced.** An import made straight after another project's, or after deleting the probe, was sometimes dropped
+  while the page said "listed". It now waits for the probe to answer 200, imports once more if it does not, then fails.
+- Test fixes: the Overview-page scroll assertions (theme picker, rail toggle) use the hairline check, because the active
+  alarms table scrolls on purpose when enough alarms are up (it failed one run in three); the Analytics tiles poll every 30 s
+  so that test waits 40 s on a quiet plant; the Journal test starts from a quiet plant.
+
+## Results
+
+Full pass of every suite command, three runs each (`bash -c`), trial reset before each run, on a standard gateway and an
+Edge gateway (stock 8.3.11 image, trial): unit 20/20 (with the new rounding test; 18/18 at the time of the pass),
+setup 14/14, plant 12/12, admin 19/19, edge 8/8, tools 6/6, probe 4/4, edge-gateway 7/7, verify-setup,
+verify-setup-edge, writes, theme, layout and import 3/3, then `unload` and `unload-edge` once: probes gone, 404.
+**Screens was 21/21 on two of three runs in that pass and failed once** (the theme test, the scroll assertion above),
+so I fixed it and re-ran: 21/21 three times in a row on the final tests, after the `load.sh` fix. Earlier in the round
+the admin parity test failed 2 of 3 (the rounding defect) and `import` was still green only after the precedence fix.
+The final commit's changes after the full pass were the two assertion lines and `load.sh` plus the rounding test; I did
+not repeat all suites a fourth time.
+
+Break-checks: 96 listed in `docs/TESTING.md`, none unproven; the round-3 ones are in `tests/lib/break-round4.sh` and
+`break-edge.sh`, and I re-ran the Journal, Analytics, parity, theme and rail-toggle checks after changing those tests.
+
+## Not fixed / limits
+
+- The unit break for rounding is weak (see above); parity cannot be forced to fail on a rounding day.
+- `import` in the pass ran without the probe re-import step; the probe is imported by `load.sh`, tested only through the
+  other suites.
+- The stand-in packager still is not the real library.
