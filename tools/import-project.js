@@ -76,7 +76,7 @@ const { chromium } = loadPlaywright();
   const pg = await (await browser.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
   let code = 1;
   try {
-    await pg.goto(`${url}/web/home`, { waitUntil: 'networkidle', timeout: 30000 });
+    await pg.goto(`${url}/web/home`, { waitUntil: 'load', timeout: 30000 });
 
     // Login is TWO pages: username, Enter, then the password field appears.
     await pg.click('text=Log In', { timeout: STEP });

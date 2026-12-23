@@ -1,0 +1,7 @@
+{
+  "title": "Alarm Demo test probe",
+  "description": "Test-only. Reads gateway state independently of the demo's own scripts and can reset the gateway to blank. Never part of the demo's zip.",
+  "enabled": true,
+  "inheritable": false,
+  "parent": ""
+}

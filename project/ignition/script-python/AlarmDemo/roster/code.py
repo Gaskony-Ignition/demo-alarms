@@ -5,6 +5,7 @@ setup() writes the schedules and rosters (gateway config resources) onto the gat
 """
 
 import os
+import re
 import traceback
 
 USER_SOURCE = "default"
@@ -222,9 +223,13 @@ def _addPerson(username, fullname, email, phone, schedule):
 	user = system.user.getNewUser(USER_SOURCE, username)
 	user.set("firstname", fullname.split(" ")[0])
 	user.set("lastname", " ".join(fullname.split(" ")[1:]))
-	# An internal user source rejects a user with no password. The value is
-	# random and never logged: these users are not accounts anyone signs in with.
-	user.set("password", str(UUID.randomUUID()))
+	# An internal user source rejects a user with no password; this one is random and never logged.
+	# The default policy also refuses four of one character in a row (a UUID has one in about 140),
+	# so redraw: one Setup in twenty came back a person short.
+	password = str(UUID.randomUUID())
+	while re.search(r"(.)\1\1", password):
+		password = str(UUID.randomUUID())
+	user.set("password", password)
 	user.set("schedule", schedule)
 	# A gateway without SMS Notification throws on an "sms" contact, so add each type separately.
 	for kind, value in (("email", email), ("sms", phone)):
@@ -270,6 +275,15 @@ def ensureUsers():
 	return _safe(go, 0)
 
 
+def _rosterResource(name):
+	"""The roster-config resource called `name`, or None."""
+	from java.lang import Throwable as JThrowable
+	try:
+		return system.config.getResource(moduleId="ignition", typeId="roster-config", name=name)
+	except (JThrowable, Exception):
+		return None
+
+
 def ensureRosters(force=False):
 	"""Create the on-call rosters if they are missing. Idempotent."""
 
@@ -279,12 +293,18 @@ def ensureRosters(force=False):
 		for name, desc, members in ROSTERS:
 			if name in have and not force:
 				continue
-			_writeResource("roster-config", name,
-						   {"users": [{"profile": USER_SOURCE, "userId": u}
-									  for u in members]}, desc)
+			# system.config, not a file write plus a scan: the scan registers the files after this script has
+			# returned, so Setup's re-check of the rosters row ran first and read MISSING under a line saying
+			# they were created. create() and replace() register the resource before they return.
+			config = {"users": [{"profile": USER_SOURCE, "userId": u} for u in members]}
+			existing = _rosterResource(name)
+			if existing is None:
+				system.config.create(moduleId="ignition", typeId="roster-config", name=name, config=config,
+									 description=desc, actor="AlarmDemo.roster")
+			else:
+				system.config.replace(moduleId="ignition", typeId="roster-config", name=name, config=config,
+									  signature=existing.getSignature(), actor="AlarmDemo.roster")
 			made.append(name)
-		if made:
-			_rescan()
 		return made
 
 	return _safe(go, [])

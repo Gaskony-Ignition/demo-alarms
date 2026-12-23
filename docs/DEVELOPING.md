@@ -36,6 +36,10 @@ node tools/import-project.js --gateway fresh \
 
 node tools/layout-check.js --gateway fresh        # no hairline overflows
 
+# the automated suites (docs/TESTING.md): load the demo and the test probe, then run each
+IGN_ADMIN_PASSWORD=... tests/lib/load.sh
+node --test --test-concurrency=1 tests/setup.spec.js tests/plant.spec.js tests/admin.spec.js tests/edge.spec.js   # one at a time: they share one gateway
+
 # disk writes: the provider's reference store is off, and five minutes of
 # write_bytes from the gateway JVM, with a session open on the main page
 node tools/check-gateway-writes.js --container <gateway container>
@@ -493,7 +497,10 @@ project/                    the Ignition project, as an export tree
 tools/import-project.js     drives a gateway's Import Project, headlessly
 tools/check-gateway-writes.js  fails if the provider's tag reference store is on
                             or the gateway JVM writes over 5 MiB a minute
-tests/                      unit tests for Setup, under CPython (python3 -m unittest discover -s tests)
+tests/                      unit tests under CPython (python3 -m unittest discover -s tests) and the
+                            gateway suites (*.spec.js, node --test); docs/TESTING.md has the list
+tests/lib/                  load.sh (package.sh + import onto a gateway), build.sh, break.sh, matches-repo.sh
+tests/probe/                the test-only WebDev project the specs read gateway state through
 docs/TESTING.md              every action and the test that covers it
 docs/                       these notes, REFERENCE.md, and the screenshots
 dist/                       the built project zip

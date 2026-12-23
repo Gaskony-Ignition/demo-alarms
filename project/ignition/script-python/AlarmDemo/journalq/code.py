@@ -34,6 +34,9 @@ def _events(hours, site, area):
 	provider = AlarmDemo.alarms.PROVIDER
 
 	out = []
+	# Each journal event of a live alarm repeats the bundles of the earlier ones (the cleared event carries the ack).
+	# Count each bundle once per alarm, as the SQL path does, or the acknowledged share passes 100%.
+	seen = set()
 	for e in system.alarm.queryJournal(
 			journalName=AlarmDemo.edition.journalName(),
 			source=[u"prov:%s:*" % provider],
@@ -45,8 +48,9 @@ def _events(hours, site, area):
 		for kind, bundle in ((ACTIVE, e.getActiveData()),
 							 (CLEARED, e.getClearedData()),
 							 (ACKED, e.getAckData())):
-			if bundle is None:
+			if bundle is None or (unicode(e.getId()), kind) in seen:
 				continue
+			seen.add((unicode(e.getId()), kind))
 			label = unicode(e.getDisplayPathOrSource())
 			out.append({"kind": kind,
 						"ts": long(bundle.getTimestamp()),

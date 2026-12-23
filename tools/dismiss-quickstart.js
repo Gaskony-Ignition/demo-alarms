@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
   await p.goto((process.argv[2] || 'http://localhost:8688') + '/web/home',
-               { waitUntil: 'networkidle', timeout: 30000 });
+               { waitUntil: 'load', timeout: 30000 });
   await p.waitForTimeout(2000);
   const no = p.locator('button:has-text("No thanks")').first();
   if (await no.isVisible().catch(() => false)) {

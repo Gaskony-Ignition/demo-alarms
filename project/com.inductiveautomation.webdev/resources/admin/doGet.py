@@ -69,6 +69,9 @@ def doGet(request, session):
 		if cmd == 'persistence':
 			out = {}
 			for path in params.get('paths', '').split(','):
+				# a path that is not a tag has no configuration, and used to read as "<unset>" - the provider default
+				if not system.tag.exists('[AlarmDemo]' + path):
+					raise ValueError('no such tag: ' + path)
 				cfg = system.tag.getConfiguration('[AlarmDemo]' + path, False)[0]
 				out[path] = unicode(cfg['valuePersistence']) if 'valuePersistence' in cfg.keys() else u'<unset>'
 			return {'json': {'ok': True, 'persistence': out}}
