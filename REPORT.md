@@ -200,8 +200,8 @@ The list is also in `docs/TESTING.md`.
   on a standard gateway through `?cmd=parity` (its arithmetic, not Edge). Running
   the Edge zip as a second project on the standard gateway (provider `edge`) would
   add run-time evidence; I did not do it.
-- The ten non-listed screens' contents (Journal, Metrics, Analytics, Notifications,
-  People & Shifts) beyond scrolling and the Analytics numbers through the route.
+- What the Journal, Metrics, Analytics, Notifications and People & Shifts screens show (only
+  their scrolling is measured, and the Analytics numbers through the route).
 - Themes (no test picks one; `tools/theme-check.js` was not run: no custom themes
   on the throwaway gateway).
 - `tools/check-gateway-writes.js` (five minutes of disk writes) was not run.
