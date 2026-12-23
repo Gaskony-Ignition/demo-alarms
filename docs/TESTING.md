@@ -39,7 +39,7 @@ same way. A test never asserts a value it set itself.
 | The PlantSim timer runs both plant simulations every second and publishes the Live values | Gateway timer, `project/ignition/timer/PlantSim` | `tests/plant.spec.js` "each scenario button writes that scenario to its own site and nowhere else" and the scenario-effect tests (Pump trips, Case packer jam, PLC comms loss, Storm, Chlorine dose pump failure) - each effect on the tags is the timer running; `tests/setup.spec.js` "Create on Plant tags writes 122 tags and 76 alarms into the provider" (a tag the timer writes moves); `tools/check-gateway-writes.js` (its write volume) | plant |
 | Gateway start or project scan on a provider set up by an earlier version | Gateway timer | `tests/test_provider_tuning.py` (`tuneProvider`, shimmed `system`); on a real gateway `tools/check-gateway-writes.js` sees the result | unit |
 | Disk writes and tag persistence stay low | Gateway | `tools/check-gateway-writes.js`: store off, three timer-written tags None, under 5 MiB a minute (run for two minutes by the suite command; the tool's default is five) | writes |
-| Pick a demo scenario | Demo Control, scenario buttons | `tests/plant.spec.js` "each scenario button writes that scenario to its own site and nowhere else", plus the effect of Pump trips, Case packer jam, PLC comms loss, Storm and Chlorine dose pump failure on tags and alarms | plant |
+| Pick a demo scenario | Demo Control, scenario buttons | `tests/plant.spec.js` "each scenario button writes that scenario to its own site and nowhere else", plus the effect of Pump trips, Case packer jam, PLC comms loss, Storm and Chlorine dose pump failure on tags and alarms, and "Chattering nuisance alarm: its own alarm goes active", "Filter B blinding: ...", "Chiller failure: ...", "Instrument air loss: ...", "Low CO2: ..." and "Batch over temperature: ..." (each of the other six scenarios raises its own alarm) | plant |
 | Reset plant | Demo Control, Reset plant | `tests/plant.spec.js` "after faults and two scenarios, Reset plant returns both plants to normal and the alarms clear" | plant |
 | Switch site | Header, site buttons | `tests/plant.spec.js` "switching site rescopes the header, the sidebar counts, the scenario list and every screen" and "the selected site is the one the next scenario press applies to" | plant |
 | Pick a theme | Sidebar, theme picker | `tests/screens.spec.js` "picking a theme restyles the session, shows in the picker and survives a reload" | screens |
@@ -47,6 +47,7 @@ same way. A test never asserts a value it set itself.
 | Open each screen from the sidebar | Sidebar links | `tests/screens.spec.js` "each link opens its screen, and the page title says which" | screens |
 | Open each screen from the keyboard (focus a sidebar link, Enter or Space) | Sidebar links, onKeyDown | `tests/screens.spec.js` "each of the nine links takes keyboard focus and opens its screen on Enter, and on Space" and "other keys do not navigate" | screens |
 | Collapse and expand the sidebar | Sidebar toggle | `tests/screens.spec.js` "the rail toggle shrinks the sidebar to an icon rail and back" | screens |
+| Collapse and expand the sidebar from the keyboard (brand row, Enter and Space) | Sidebar brand row, onKeyDown | `tests/screens.spec.js` "the rail toggle is a keyboard control: Enter shrinks the sidebar, Space brings it back" | screens |
 | Overview: read the plant mimic and the active-alarm table for the selected site | Overview screen | `tests/screens.spec.js` "Overview: each area says how many alarms it has, the active-alarm table lists them, and the numbers are the live tags" | screens |
 | Alarm Status: show the selected site's alarms only | Alarm Status screen | `tests/plant.spec.js` "switching site rescopes the header, the sidebar counts, the scenario list and every screen" | plant |
 | Alarm Status: choose an Area | Alarm Status, Area selector | `tests/screens.spec.js` "the Area selector on Alarm Status shows one area's alarms, and All areas brings the rest back" | screens |
@@ -74,7 +75,8 @@ same way. A test never asserts a value it set itself.
 | Admin endpoint: `backfill` and `summary` | `/admin?cmd=backfill`, `?cmd=summary` | `tests/admin.spec.js` "backfill rewrites the demo history: the rows it reports are the rows in the table, over the days asked" and "summary counts the demo rows by priority and event type, and the counts add up to the table" | admin |
 | Admin endpoint: `analytics` and `parity` | `/admin?cmd=analytics`, `?cmd=parity` | `tests/admin.spec.js` "analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds" and "parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live" | admin |
 | Admin endpoint: `rosters` and `journal` | `/admin?cmd=rosters`, `?cmd=journal` | `tests/admin.spec.js` "rosters returns the three rosters with the members the gateway holds, and the seven people" and "journal reads the events back through the profile: the count is what the journal holds" | admin |
-| Import the project zip on a blank gateway | Config, Projects, Import Project | `tools/import-project.js` (drives the import and fails if it does not register); every suite is then run on what it imported, and `tests/lib/load.sh` is how | import |
+| Import the project zip on a blank gateway | Config, Projects, Import Project | `tools/import-project.js` (exits 1 unless the project is then in the Projects list under exactly its name, so a dropped import fails; an overwrite of a project already listed cannot be told apart by the list); every suite is then run on what it imported, and `tests/lib/load.sh` is how | import |
+| The import tool fails when the import did not happen | `tools/import-project.js` | `tests/import.spec.js` "a good zip imports, the tool says so and exits 0, and the project is on the gateway", "a corrupt zip is not an import: the tool exits non-zero and nothing is on the gateway" and "a longer name already listed does not stand in for the one imported (exact match)" | import-check |
 | Import: where the gateway and login come from (flag, credentials file, environment) | `tools/import-project.js` | `tests/tools.spec.js` "a credentials file with no entry for the gateway does not shadow the environment login" and the other five tests there | tools |
 | The test probe answers only the administrator, writes only the demo providers, wipes only a gateway that holds nothing else | Probe (test-only) | `tests/probe.spec.js` "it answers nobody without the administrator login", "it writes only the demo's own providers", "wipe needs its confirmation" and "wipe refuses, and nothing the demo has is deleted" | probe |
 | Take the test probe off a standard gateway | Config, Projects | `tests/lib/unload.sh` (deletes the project with `tools/delete-project.js`, requires its URL to answer 404) | unload |
@@ -99,6 +101,7 @@ same way. A test never asserts a value it set itself.
 | screens | `node --test tests/screens.spec.js` |
 | edge | `node --test tests/edge.spec.js` |
 | tools | `node --test tests/tools.spec.js` |
+| import-check | `node --test tests/import.spec.js` |
 | probe | `node --test tests/probe.spec.js` |
 | edge-gateway | `tests/lib/load-edge.sh && GATEWAY_URL="${EDGE_URL:-http://localhost:8089}" DEMO_PROJECT=Edge DEMO_PROVIDER=edge DEMO_JOURNAL=EdgeJournal PROBE_PROJECT=Edge node --test tests/edge-gateway.spec.js` |
 | verify-setup | `node tools/verify-setup.js "${GATEWAY_URL:-http://localhost:8088}" AlarmDemo` |
@@ -135,7 +138,7 @@ export IGN_ADMIN_PASSWORD=$(openssl rand -hex 12)
 docker run -d --name ign-test -p 8088:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
   -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=standard inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 docker run -d --name ign-edge -p 8089:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
-  -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=edge inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
+  -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=edge -e IGNITION_EDITION=standard inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 export IGN_CONTAINER=ign-test IGN_EDGE_CONTAINER=ign-edge
 tests/lib/load.sh      # package.sh dev zip + the probe, imported with tools/import-project.js
 # ...the commands in the Suites table, each from the repo root; the gateways run in trial mode (two hours)
@@ -243,8 +246,8 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Setup: Use this one saves the default name | Use this one points the demo at the connection named in the box, and nothing else |
 | Setup: Reset rosters and shifts does not force | Reset rosters and shifts puts the rosters and everyone back on the shifts the demo was designed around |
 | Setup: Rebuild writes 3 days | Rebuild 30-day history replaces the history with 30 days of it and reports the rows it wrote |
-| verify-setup: the Setup rows are 34 px (the list scrolls at 1366x640) | `tools/verify-setup.js` "no scroll bar on the page or inside it" |
-| verify-setup: the Rebuild button is gone | `tools/verify-setup.js` "Rebuild 30-day history is on screen" |
+| verify-setup: the Setup rows are 34 px (the list scrolls at 1366x640) | FAIL no scroll bar on the page or inside it (got ["flex-container responsive-cont 358>331"]) |
+| verify-setup: the Rebuild button is gone | FAIL Rebuild 30-day history is on screen |
 | Edge: Acknowledge all looks for alarms in the provider AlarmDemo | Acknowledge all acknowledges on Edge and the acknowledgements are in its journal |
 | Edge: the routing table looks for alarms in the provider AlarmDemo | Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal |
 | Edge: the journal route reads a profile called AlarmDemo | Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal |
@@ -270,9 +273,23 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Probe: write accepts any provider | it writes only the demo's own providers |
 | Stand-in packager: an untracked file under project/ is shipped | the stand-in packager ships exactly the files git tracks under project/ |
 | import-project.js: a credentials file without the gateway shadows the environment login | a credentials file with no entry for the gateway does not shadow the environment login |
+| Colour: the Alarm Status row tint for Critical is the High tint | Whole row and Priority only recolour the Alarm Status table and hold on the Journal |
+| Colour: the Alarm Status Critical priority cell is 10% of --crit-base, not 30% | Whole row and Priority only recolour the Alarm Status table and hold on the Journal |
+| Colour: the Overview Critical row is 10% of --crit-base, not 30% | the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table |
+| Colour: the Critical chip is painted with the High wash | the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table |
+| Nav: the brand row ignores Enter and Space | the rail toggle is a keyboard control: Enter shrinks the sidebar, Space brings it back |
+| Scenario: Chattering does not flap pump 3 | Chattering nuisance alarm: its own alarm goes active |
+| Scenario: Filter B blinding does not load Filter B | Filter B blinding: its own alarm goes active |
+| Scenario: Chiller failure does not fault the chiller | Chiller failure: its own alarm goes active |
+| Scenario: Instrument air loss does not fault the compressor | Instrument air loss: its own alarm goes active |
+| Scenario: Low CO2 does not lower the CO2 target | Low CO2: its own alarm goes active |
+| Scenario: Batch over temperature does not heat the batch | Batch over temperature: its own alarm goes active |
+| import-project.js: the project is typed under another name (the dialog closes, the exact name is not listed) | a good zip imports, the tool says so and exits 0, and the project is on the gateway |
 | Setup: a demo user's password is not redrawn when it has a run of four (`roster/code.py`, run under CPython) | test_a_draw_with_four_in_a_row_is_redrawn, test_the_password_has_no_run_of_four_whatever_is_drawn |
+| Admin: journal analytics count each bundle of a live alarm twice | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
+| Admin: journal analytics count each bundle of a live alarm twice (parity, settled) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Admin: journal analytics count each bundle of a live alarm twice (parity, frozen end) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Admin: parity ignores the end time it is given | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Setup: a demo user's password is redrawn on a run of three, not four (`roster/code.py`, run under CPython) | test_a_run_of_three_is_kept |
 
-99 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+111 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
