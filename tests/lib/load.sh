@@ -58,7 +58,13 @@ if [ "$PROBE" = 1 ]; then
   # curl reads the login from a config on a pipe: a -u argument would show the password in the process list
   probe_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' -K <(printf 'user = "%s:%s"\n' "$USER_" "$IGN_ADMIN_PASSWORD") "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ]; }
   import_checked "$pz" AlarmDemoProbe
-  # the project is listed a moment before its WebDev resource answers
-  for _ in $(seq 1 40); do probe_up && break; sleep 3; done
+  # The project is listed a moment before its WebDev resource answers. Straight after the probe was deleted the first
+  # import is listed but never comes up (seen twice); an import over it does. Wait a minute, then import once more, logged.
+  for _ in $(seq 1 20); do probe_up && break; sleep 3; done
+  if ! probe_up; then
+    echo "load.sh: the probe is listed but does not answer; importing it once more" >&2
+    import "$pz" AlarmDemoProbe
+    for _ in $(seq 1 40); do probe_up && break; sleep 3; done
+  fi
   probe_up || { echo "load.sh: the probe did not come up" >&2; exit 1; }
 fi

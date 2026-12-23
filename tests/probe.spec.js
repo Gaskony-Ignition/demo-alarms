@@ -2,7 +2,7 @@
 // Administrator, writes only the demo's providers, wipes only on a gateway that holds nothing else.
 //
 // Run: node --test tests/probe.spec.js   (IGN_ADMIN_PASSWORD set, the probe loaded)
-const { test, describe, after } = require('node:test');
+const { test, describe, before, after } = require('node:test');
 const g = require('./lib/gw.js');
 const { assert } = g;
 const { spawnSync, execFileSync } = require('node:child_process');
@@ -43,7 +43,12 @@ describe('probe guards', () => {
   describe('on a gateway that holds another project', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'other-project-'));
     const env = { ...process.env };
-    after(() => { spawnSync('node', [path.join(TOOLS, 'delete-project.js'), '--name', 'ZzOtherProject'], { env, encoding: 'utf8' }); });
+    const remove = async () => {
+      if ((await g.probe('projects')).projects.includes('ZzOtherProject')) spawnSync('node', [path.join(TOOLS, 'delete-project.js'), '--name', 'ZzOtherProject'], { env, encoding: 'utf8' });
+      assert.ok(!(await g.probe('projects')).projects.includes('ZzOtherProject'), 'ZzOtherProject was not deleted');
+    };
+    before(remove);
+    after(remove);
 
     test('wipe refuses, and nothing the demo has is deleted', async () => {
       fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ title: 'someone else', description: 'a project this test made', enabled: true, inheritable: false, parent: '' }));

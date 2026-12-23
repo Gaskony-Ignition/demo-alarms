@@ -378,29 +378,36 @@ describe('Notifications: roster membership', () => {
 
 describe('theme picker', () => {
   test('picking a theme restyles the session, shows in the picker and survives a reload', async () => {
-    await reopen('/');
-    // lightness of the page background, whatever colour syntax the theme writes it in
-    const lum = async () => page.evaluate(() => {
-      const c = document.createElement('canvas').getContext('2d');
-      c.fillStyle = getComputedStyle(document.querySelector('.psc-ad-page')).backgroundColor;
-      c.fillRect(0, 0, 1, 1);
-      const m = c.getImageData(0, 0, 1, 1).data;
-      return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
-    });
-    const dd = page.locator('[data-component-path="L[0].0:2:3:1"]');
-    const dark = await lum();
-    assert.ok(dark < 0.3, `starts dark (${dark})`);
-    assert.match(await dd.innerText(), /Dark cool/);
-    await pick(dd, 'Light cool');
-    await g.until('a light page', async () => (await lum()) > 0.6, { within: 15000, every: 250 });
-    assert.match(await dd.innerText(), /Light cool/);
-    await page.reload({ waitUntil: 'load' });
-    await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout: 60000 });
-    await g.until('still light after the reload', async () => (await lum()) > 0.6, { within: 15000, every: 250 });
-    assert.match(await dd.innerText(), /Light cool/);
-    assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
-    await pick(dd, 'Dark cool');
-    await g.until('dark again', async () => (await lum()) < 0.3, { within: 15000, every: 250 });
+    try {
+      await reopen('/');
+      // lightness of the page background, whatever colour syntax the theme writes it in
+      const lum = async () => page.evaluate(() => {
+        const c = document.createElement('canvas').getContext('2d');
+        c.fillStyle = getComputedStyle(document.querySelector('.psc-ad-page')).backgroundColor;
+        c.fillRect(0, 0, 1, 1);
+        const m = c.getImageData(0, 0, 1, 1).data;
+        return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
+      });
+      const dd = page.locator('[data-component-path="L[0].0:2:3:1"]');
+      const dark = await lum();
+      assert.ok(dark < 0.3, `starts dark (${dark})`);
+      assert.match(await dd.innerText(), /Dark cool/);
+      await pick(dd, 'Light cool');
+      await g.until('a light page', async () => (await lum()) > 0.6, { within: 15000, every: 250 });
+      assert.match(await dd.innerText(), /Light cool/);
+      await page.reload({ waitUntil: 'load' });
+      await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout: 60000 });
+      await g.until('still light after the reload', async () => (await lum()) > 0.6, { within: 15000, every: 250 });
+      assert.match(await dd.innerText(), /Light cool/);
+      assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
+      await pick(dd, 'Dark cool');
+      await g.until('dark again', async () => (await lum()) < 0.3, { within: 15000, every: 250 });
+    } catch (e) {
+      // say what the page looked like: the failure has been seen once in a few full runs and not reproduced alone
+      const seen = await page.evaluate(() => ({ url: location.pathname, picker: (document.querySelector('[data-component-path="L[0].0:2:3:1"]') || {}).innerText, bg: getComputedStyle(document.querySelector('.psc-ad-page') || document.body).backgroundColor })).catch((x) => String(x));
+      e.message += ` [page: ${JSON.stringify(seen)}]`;
+      throw e;
+    }
   });
 });
 
