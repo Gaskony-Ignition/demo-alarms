@@ -227,3 +227,134 @@ The list is also in `docs/TESTING.md`.
 - Commit trailer: only `Co-Authored-By`; no session line or link anywhere.
 - Left alone on purpose: README (word cap), `lint-baseline.json`, the views (none
   needed to change).
+
+
+---
+
+# Round 2 (review of `dcd185c`; branch `cloud/gas-562`, now at `89f3d6b`)
+
+Ordinary pushes to the same branch; nothing else touched. Each item of the review, in its order:
+
+1. **Probe closed.** `tests/probe` answers only to a token the test run generates (`PROBE_TOKEN`, sent in the
+   `X-Probe-Token` header, armed once by `tests/lib/load.sh`, held in gateway memory only; never in a file, a URL or a
+   log). `write` is limited to `[AlarmDemo]` and `[edge]` tags, `wipe` needs `confirm=wipe-the-demo`, deletes only the
+   demo's own named resources and refuses a gateway that also holds another tag provider or database connection, the
+   other set-up commands accept only the demo's own names. `tests/lib/unload.sh` disarms it, deletes the project
+   (`tools/delete-project.js`, through the Projects page) and requires the probe URL to answer 404; it printed
+   `unload.sh: the probe is gone (HTTP 404)`. `docs/TESTING.md` says in a box at the top that it is test-only and must
+   never be loaded on a real or shared gateway. I checked: no token, a wrong token, and a write to `[default]` are all
+   refused.
+2. **Gate format.** The Suites table has no placeholders and no `-` suite; every command runs as written through
+   `bash -c` (that is how I ran them) and takes the gateway from documented variables (`GATEWAY_URL`, `EDGE_URL`,
+   `PROBE_TOKEN`, `IGN_ADMIN_PASSWORD`, `IGN_CONTAINER`, `IGN_EDGE_CONTAINER`). I could not run `test-mark.sh` (not in
+   the checkout), so "as written" means those `bash -c` runs, not the gate's own.
+3. **No row is uncovered.** 62 inventory rows, none marked uncovered. New page tests (`tests/screens.spec.js`, 18
+   tests) for the sidebar links and rail, Journal and Analytics windows, Analytics and Alarm Status Area selectors,
+   priority colour, People shift buttons (Day/Arvo/Night/Always), the Escalation rules popup (from both screens),
+   Notifications roster add/remove and routing, Overview, Alarm Metrics, Shelve, the theme picker and every screen at
+   1366x640. Setup's Re-check, Use this one (a second connection is made, the button pressed, the settings file and the
+   rows checked), Reset rosters and shifts and Rebuild are pressed in `tests/setup.spec.js` (now 14 tests).
+   **Edge install: it worked.** The stock image with `IGNITION_EDITION=edge` in trial takes the Edge zip as
+   `docs/EDGE.md` describes (`tests/lib/load-edge.sh`), and `tests/edge-gateway.spec.js` (7 tests) runs the install step,
+   Setup, a scenario, Analytics, Acknowledge all, Notifications and Reset on it. Two things differ from a standard
+   gateway: Edge refuses a second project ("Invalid project for this platform edition"), so the probe goes inside the one
+   Edge project as a WebDev resource; and it caps sessions, so the spec uses one session and waits for a free one.
+4. **Covered-but-not rows.** Pick a theme is `tests/screens.spec.js` "picking a theme restyles the session, shows in the
+   picker and survives a reload" (page background lightness changes, picker text, same after `page.reload()`; the theme
+   did survive the reload, no bug); `theme-check.js` stays as its own row (the CSS contract). `tools/verify-setup.js` now
+   asserts: rows on screen and absent, none clipped, buttons, no scroll bar, exit 1 on any FAIL, for standard and Edge.
+5. `plant.spec.js`: the acknowledge check reads every alarm (`allAlarms`, no open filter), so an alarm that clears no
+   longer breaks it; Normal operation is pressed with Storm and Line jam running.
+6. `admin.spec.js` ackall: two held faults, wait for exactly two unacknowledged, require `acknowledged` equal to the
+   count read just before the call, zero left, and a second call answering 0.
+7. `tests/test_roster_password.py` runs alone (`python3 -m unittest tests/test_roster_password.py`).
+8. `ensureSchedules` and `_writeRoster` (so also Notifications' add/remove) use `system.config.create/replace`
+   (`_putResource`); the file-writing helpers are gone. Test: the schedules' shift times are read back, the rosters row
+   must read READY within 8 s (it had 30), and the Notifications add/remove test reads the gateway's roster resource.
+   My round-1 finding about `_writeRoster` is therefore fixed.
+
+## Results (final commit)
+
+Each suite command from `docs/TESTING.md`, three runs in a row, on throwaway gateways (stock 8.3.11 image, trial; one
+standard, one `IGNITION_EDITION=edge`), trial reset between runs with `tools/reset-trial.js`:
+
+| Suite | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| unit | 18/18 | 18/18 | 18/18 |
+| setup | 14/14 | 14/14 | 14/14 |
+| plant | 12/12 | 12/12 | 12/12 |
+| admin | 19/19 | 19/19 | 19/19 |
+| screens | 18/18 | 18/18 | 18/18 |
+| edge | 7/7 | 7/7 | 7/7 |
+| edge-gateway | 7/7 | 7/7 | 7/7 |
+| verify-setup | pass | pass | pass |
+| verify-setup-edge | pass | pass | pass |
+| writes (2 min each) | PASS | PASS | PASS |
+| theme (every theme) | pass | pass | pass |
+| layout (1366x640) | pass | pass | pass |
+| import | ok | ok | ok |
+
+Then `unload` (once, last): probe deleted, URL 404. Lint: `tool-standards/gate/lint-gate.sh .` printed
+`lint-gate: pass - 0 new, 0 baseline, 2 excepted, 0 warnings`.
+
+**The first full pass was not clean, and I did not re-run it until it was.** Causes, all chased:
+- **Trial lapse.** Late in that pass everything returned `402 Trial Expired`; a container restart does not reset the
+  two hours. `tools/reset-trial.js` (Reset Trial on the Licensing page) is now run before each suite. The
+  failures that came before the lapse were not that:
+- **parity** (admin, 2 of 3 runs): the SQL and journal analytics were read while an acknowledgement was in the journal
+  but not yet in the table (store-and-forward). The test now waits for the acknowledgement rows, then compares. A
+  2-second settle remains after that wait; I could not make it event-driven.
+- **Reset plant** (plant, 1 of 3): the test injected a pump fault once, and the plant clears faults on its own; it is
+  re-injected on every pass now.
+- **Notifications routing** (screens, 2 of 3): the test counted the word "Operations" on the page; it now reads the
+  row of each alarm. I could not reproduce the failure in isolation (0 of 8), so this is a fix to a fragile check,
+  not a proven cause; it passed 3 of 3 afterwards, and 2 of 2 full-suite runs before the final pass.
+- **verify-setup-edge** asserted rows absent that Edge shows (with Edge's explanation); it now asserts the real shape.
+- **import** suite: `import-project.js` had no default gateway when the login comes from the environment.
+
+## Break-checks
+
+`docs/TESTING.md` lists all 83 (rows added this round: 31 for the new screens, Setup buttons, Edge gateway and
+`verify-setup`, plus the five Edge-build checks re-run on the final tree). Each broke the gateway's copy (or `package.sh`),
+failed the covering test, was restored byte-identical and passed again; none unproven. Seven needed a second run because
+the first rerun hit a project that was still reloading, or the Edge session cap; the harness now waits 10 s after a
+scan. Two I interrupted by hand once and restored from a fresh build before continuing.
+
+## Bugs found and fixed this round
+
+- **Edge: Acknowledge all acknowledged nothing, and the Notifications routing table was empty** (`demo/code.py:129`,
+  `roster/code.py:481`). Both asked the alarm system for provider `"AlarmDemo"`; the Edge build renames `[AlarmDemo]`
+  and `prov:AlarmDemo:` but not that string, so on Edge the provider is `edge`. Both now use `AlarmDemo.alarms.PROVIDER`.
+  Also `?cmd=journal` defaulted to a profile Edge does not have (it is `EdgeJournal`); it now asks
+  `AlarmDemo.edition.journalName()`. Found by `edge-gateway.spec.js`; three break-checks prove it.
+- **People & Shifts scrolled by a hairline at 1366x640** (a 181 px content in a 180 px card), invisible to
+  `layout-check.js`, which measured at 1600x1000. The people card floor is 299 px (generator `build_views.py` and the
+  committed view); `layout-check.js` now measures at 1366x640 and `screens.spec.js` asserts every screen, sidebar open
+  and shut. Journal's table and Analytics' never-acknowledged table scroll on purpose (large overflow) and are not
+  hairlines.
+- **Shelve left alarms shelved** in my own probe (it listed shelved paths as records, not paths), which made later
+  tests see missing alarms; fixed in the probe, found by a failing re-run.
+- **A test race of mine**: `edge.spec.js` compared build timestamps (round 1), the others above.
+
+## Findings not fixed
+
+- `tests/screens.spec.js` compares the Journal screen's event count with the journal to within 10% (or 6 events): the
+  stock table counts events its own way and the window edge moves, so the exact figure is not asserted; the windows'
+  labels and the ordering of the counts are.
+- `tools/check-gateway-writes.js` is run with `--minutes 2` by the suite (its default is five): a shorter sample.
+- `Shelve` is tested with the 5-minute choice only.
+- The stock image with `IGNITION_EDITION=edge` is Edge software in a container, not a licensed Edge device; Edge's exact
+  session limit, Vision, and a real Edge installer are not tested.
+- `test-mark.sh` was not available; see item 2.
+- `package.sh` still needs `modules/package-project.sh` from outside the repo (round 1); `tests/lib/package-project.sh`
+  stands in.
+- Re-importing with Allow Overwrite keeps a project file edited on disk (round 1 finding); `tests/lib/matches-repo.sh`
+  and the break harness (which restores byte-identical) work around it.
+
+## Decisions
+
+- The probe's token is armed with a first-call-wins `arm` and held in `system.util.getGlobals()`, so it exists in no
+  file on the gateway; a gateway restart disarms it. For my own runs the token was derived from the container's
+  password for the session, not stored.
+- Edge's probe lives inside the Edge project because Edge allows one project.
+- Throwaway containers were stopped and removed (`docker ps -a` empty) and the Docker daemon stopped.
