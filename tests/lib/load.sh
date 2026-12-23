@@ -6,16 +6,14 @@
 #   IGN_ADMIN_PASSWORD=... tests/lib/load.sh [--demo-zip path] [--no-probe | --probe-only]
 #
 # The probe is a TEST-ONLY project that can write tags and delete what Setup made: load it only on a throwaway
-# gateway, never a real or shared one. It answers only to PROBE_TOKEN, which this arms and which lives in
-# gateway memory (tests/lib/unload.sh disarms it and deletes the project).
-# Environment: PROBE_TOKEN (required, 16+ chars), GATEWAY_URL (default http://localhost:8088), IGN_ADMIN_USER (admin),
+# gateway, never a real or shared one. It requires the gateway's Administrator login; tests/lib/unload.sh deletes it.
+# Environment: GATEWAY_URL (default http://localhost:8088), IGN_ADMIN_USER (admin),
 # IGN_ADMIN_PASSWORD (required; read from the environment only - it is handed to
 # import-project.js through a pipe, never written to a file or put on a command
 # line), PLAYWRIGHT / NODE_PATH if playwright does not resolve.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${IGN_ADMIN_PASSWORD:?set IGN_ADMIN_PASSWORD}"
-: "${PROBE_TOKEN:?set PROBE_TOKEN to a token you generate for the run, 16+ characters (see docs/TESTING.md)}"
 URL="${GATEWAY_URL:-http://localhost:8088}"
 USER_="${IGN_ADMIN_USER:-admin}"
 ZIP="" PROBE=1 DEMO=1
@@ -50,6 +48,4 @@ if [ "$PROBE" = 1 ]; then
   (cd "$HERE/tests/probe" && zip -qr "$pz" .)
   import "$pz" AlarmDemoProbe
   rm -rf "$(dirname "$pz")"
-  armed=$(curl -s -H "X-Probe-Token: $PROBE_TOKEN" "$URL/system/webdev/AlarmDemoProbe/probe?cmd=arm")
-  case "$armed" in *'"ok":true'*) ;; *'already armed'*) curl -s -H "X-Probe-Token: $PROBE_TOKEN" "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider" | grep -q '"ok":true' || { echo "load.sh: the probe is armed for a different token; restart the gateway or run unload.sh with that token" >&2; exit 1; } ;; *) echo "load.sh: could not arm the probe: $armed" >&2; exit 1 ;; esac
 fi

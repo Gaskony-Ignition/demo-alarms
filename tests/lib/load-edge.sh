@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Install the Edge zip (and the test probe, as a resource inside the one Edge project) on an Ignition Edge gateway running in a container,
 # the way docs/EDGE.md describes - Edge has no Import Project page: unzip over the gateway's
-# project folder, chown, restart so it scans. Then arm the probe with PROBE_TOKEN.
+# project folder, chown, restart so it scans. The probe requires the Administrator login.
 #
-#   IGN_EDGE_CONTAINER=ign-edge PROBE_TOKEN=... [EDGE_URL=http://localhost:8089] tests/lib/load-edge.sh
+#   IGN_EDGE_CONTAINER=ign-edge [EDGE_URL=http://localhost:8089] tests/lib/load-edge.sh
 #
 # The container is a throwaway: `docker run -e IGNITION_EDITION=edge inductiveautomation/ignition:8.3.11`
 # in trial mode. The probe is test-only (see docs/TESTING.md): never on a real gateway.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${IGN_EDGE_CONTAINER:?set IGN_EDGE_CONTAINER to the container name of the Edge gateway}"
-: "${PROBE_TOKEN:?set PROBE_TOKEN to a token you generate for the run, 16+ characters}"
 URL="${EDGE_URL:-http://localhost:8089}"
 C="$IGN_EDGE_CONTAINER"
 D=/usr/local/bin/ignition/data/projects
@@ -29,5 +28,4 @@ for _ in $(seq 1 60); do
   sleep 3
 done
 curl -s "$URL/system/webdev/Edge/admin?cmd=version" | grep -q '"ok":true' || { echo "load-edge.sh: the Edge project did not come up" >&2; exit 1; }
-armed=$(curl -s -H "X-Probe-Token: $PROBE_TOKEN" "$URL/system/webdev/Edge/probe?cmd=arm")
-case "$armed" in *'"ok":true'*) echo "load-edge.sh: Edge project and probe loaded on $URL" ;; *) echo "load-edge.sh: could not arm the probe: $armed" >&2; exit 1 ;; esac
+echo "load-edge.sh: Edge project and probe loaded on $URL (the probe needs the Administrator login)"

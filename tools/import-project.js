@@ -53,10 +53,11 @@ const PROJECT = arg('name') || 'AlarmDemo';
 const OVERWRITE = has('overwrite');
 const STEP = parseInt(process.env.TIMEOUT_MS || '20000', 10);
 
-let url = arg('url') || (!CREDS && (process.env.GATEWAY_URL || 'http://localhost:8088')), user, pass;
-// No credentials file: take the gateway and the login from the environment (GATEWAY_URL, IGN_ADMIN_USER,
-// IGN_ADMIN_PASSWORD), which is how tests/lib/load.sh and the suite commands in docs/TESTING.md call this.
-if (!CREDS && process.env.IGN_ADMIN_PASSWORD) { user = process.env.IGN_ADMIN_USER || 'admin'; pass = process.env.IGN_ADMIN_PASSWORD; }
+// Where the gateway and the login come from, strongest first: --url; the credentials file's entries for --gateway
+// (IGNITION_SCAN_CREDS and friends, or --creds); the environment (GATEWAY_URL, IGN_ADMIN_USER, IGN_ADMIN_PASSWORD),
+// which is how tests/lib/load.sh and the suite commands in docs/TESTING.md call this. A credentials file that has no
+// entry for the gateway name does not shadow the environment.
+let url = arg('url'), user, pass;
 if (CREDS && fs.existsSync(CREDS) && NAME) {
   const kv = {};
   for (const line of fs.readFileSync(CREDS, 'utf8').split('\n')) {
@@ -67,7 +68,10 @@ if (CREDS && fs.existsSync(CREDS) && NAME) {
   user = kv[`${NAME}.user`];
   pass = kv[`${NAME}.password`];
 }
-if (!url || !user || !pass) { console.error(`import: no url/credentials for "${NAME}" in ${CREDS}`); process.exit(2); }
+if ((!user || !pass) && process.env.IGN_ADMIN_PASSWORD) { user = process.env.IGN_ADMIN_USER || 'admin'; pass = process.env.IGN_ADMIN_PASSWORD; }
+if (!url && process.env.IGN_ADMIN_PASSWORD) url = process.env.GATEWAY_URL || 'http://localhost:8088';
+if (!url || !user || !pass) { console.error(`import: no url/credentials for "${NAME}" in ${CREDS || 'the credentials file'} or the environment`); process.exit(2); }
+if (has('dry-run')) { console.log(`import: would use ${url.replace(/\/+$/, '')} as ${user}`); process.exit(0); }
 if (!fs.existsSync(ZIP)) { console.error(`import: no such zip: ${ZIP}`); process.exit(2); }
 url = url.replace(/\/+$/, '');
 

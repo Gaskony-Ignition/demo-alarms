@@ -8,8 +8,8 @@
 //
 // Environment: GATEWAY_URL (default http://localhost:8088), PLAYWRIGHT (path to a
 // playwright install, if `require('playwright')` does not resolve on its own).
-// No spec needs the gateway admin password (only tests/lib/load.sh and unload.sh do). The probe needs PROBE_TOKEN: a
-// token you generate for the run (`export PROBE_TOKEN=$(openssl rand -hex 16)`), never written to a file or printed.
+// The probe is a WebDev resource that requires the gateway's Administrator login, so the specs need IGN_ADMIN_PASSWORD
+// (and IGN_ADMIN_USER, default admin) in the environment: never in a file, never printed.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
 
@@ -30,8 +30,9 @@ async function getJson(url, params) {
   for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, v);
   const headers = {};
   if (url === PROBE) {
-    if (!process.env.PROBE_TOKEN) throw new Error('PROBE_TOKEN is not set: export a token (16+ characters) before loading the probe with tests/lib/load.sh and use the same one here');
-    headers['X-Probe-Token'] = process.env.PROBE_TOKEN;
+    // the probe requires the gateway's Administrator login (HTTP Basic)
+    if (!process.env.IGN_ADMIN_PASSWORD) throw new Error('IGN_ADMIN_PASSWORD is not set: the probe answers only to the gateway administrator');
+    headers.Authorization = 'Basic ' + Buffer.from(`${process.env.IGN_ADMIN_USER || 'admin'}:${process.env.IGN_ADMIN_PASSWORD}`).toString('base64');
   }
   const res = await fetch(u, { headers, signal: AbortSignal.timeout(120000) });
   const text = await res.text();

@@ -4,7 +4,6 @@ Users, schedules and on-call rosters are read back from Ignition, not kept here.
 setup() writes the schedules and rosters (gateway config resources) onto the gateway.
 """
 
-import os
 import re
 import traceback
 
@@ -75,12 +74,6 @@ def _person(username):
 			"email": "", "phone": ""}
 
 
-def _configDir():
-	"""The gateway's config resource root, resolved from the working directory."""
-	from java.io import File
-	return File("data/config/resources/core/ignition").getAbsolutePath()
-
-
 def _putResource(typeId, name, config, description):
 	"""Create the gateway config resource, or replace it if it exists."""
 	# system.config registers the resource before it returns. Writing the files and asking for a scan does not:
@@ -111,16 +104,12 @@ def _writeRoster(name, usernames, description=""):
 
 
 def _readRoster(name):
-	"""Members of a roster, read from the resource file."""
-	# system.alarm.getRosters() returns empty user lists on 8.3.8, so read the file.
-	path = os.path.join(_configDir(), "roster-config", name, "config.json")
-	if not os.path.exists(path):
+	"""Members of a roster, read through system.config, the API the writes go through."""
+	# system.alarm.getRosters() returns empty user lists on 8.3.8, so read the resource itself.
+	res = _resource("roster-config", name)
+	if res is None:
 		return []
-	f = open(path)
-	try:
-		cfg = system.util.jsonDecode(f.read()) or {}
-	finally:
-		f.close()
+	cfg = system.util.jsonDecode(system.util.jsonEncode(res.getConfig())) or {}
 	return [str(u.get("userId")) for u in (cfg.get("users") or [])
 			if u.get("userId")]
 

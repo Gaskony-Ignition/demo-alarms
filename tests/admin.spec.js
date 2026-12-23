@@ -140,7 +140,14 @@ describe('read-only commands', () => {
       const rows = (await g.probe('sql', { q: 'acks', since: String(t0) })).rows;
       return waiting.every((src) => rows.some((r) => r[0] === src));
     }, { within: 30000, every: 500 });
-    await g.sleep(2000);
+    // and settled: the journal table's count stops moving (two equal readings, a second apart)
+    let last = -1;
+    await g.until('the journal table to stop changing', async () => {
+      const n = (await g.probe('sql', { q: 'countsince', since: String(t0) })).rows[0][0];
+      const same = n === last;
+      last = n;
+      return same;
+    }, { within: 30000, every: 1000 });
     for (const q of [{ site: 'Water', hours: '1' }, { site: 'Water', hours: '24' }, { site: 'Manufacturing', hours: '24' }, { site: 'Water', hours: '8760' }]) {
       const r = await g.admin('parity', q);
       assert.equal(r.comparable, true);

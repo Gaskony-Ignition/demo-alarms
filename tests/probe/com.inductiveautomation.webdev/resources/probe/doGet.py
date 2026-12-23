@@ -1,9 +1,6 @@
 def doGet(request, session):
 	"""Test probe: reads the gateway directly, never through AlarmDemo.* scripts.
 
-	    Every command but `arm` needs the X-Probe-Token header (see below).
-	    ?cmd=arm                             first call only: the header's token becomes the one this gateway answers to
-	    ?cmd=disarm                          forget it
 	    ?cmd=tags&paths=[AlarmDemo]a/b,...   value and quality of each tag
 	    ?cmd=tagtree&provider=AlarmDemo      count of tags, alarm definitions, folders; persistence of named tags
 	    ?cmd=alarms[&open=1]                 every alarm in the live status table (open: not Cleared, Acknowledged)
@@ -17,6 +14,7 @@ def doGet(request, session):
 	    ?cmd=shelved                         shelved alarm paths
 	    ?cmd=unshelveall                     test set-up: unshelve the demo's alarms
 	    ?cmd=scan                            project scan: pick up files changed on disk
+	    ?cmd=eventrows&areas=A,B&hours=N     rows in alarm_events for those areas over the window
 	    ?cmd=journalacts[&hours=8&provider=&journal=]  distinct alarms that went active, and how many were acknowledged
 	    ?cmd=journalcount[&hours=8]          events the journal profile returns for the window
 	    ?cmd=activations&areas=A,B&hours=N   activation rows per priority for those areas
@@ -36,26 +34,10 @@ def doGet(request, session):
 	params = request['params']
 	cmd = params.get('cmd', '')
 
-	# TEST-ONLY PROJECT. It can write tags and delete what Setup makes, so it answers nobody who does not hold the
-	# token the test run generated: sent in the X-Probe-Token header, armed once by tests/lib/load.sh, held in
-	# gateway memory only (never in a project file) and cleared by `disarm` / tests/lib/unload.sh.
+	# TEST-ONLY PROJECT. It can write tags and delete what Setup makes. The WebDev resource requires a logged-in user
+	# with the Administrator role (HTTP Basic, the gateway's own admin login), so nobody else can reach it, and it does
+	# not exist on a gateway until tests/lib/load.sh puts it there; tests/lib/unload.sh removes it.
 	# Never load it on a real or shared gateway.
-	KEY = 'alarmDemoProbeToken'
-	sent = ''
-	for h in request.get('headers', {}).keys():
-		if str(h).lower() == 'x-probe-token':
-			sent = str(request['headers'][h])
-	held = system.util.getGlobals().get(KEY)
-	if cmd == 'arm':
-		if held is not None or len(sent) < 16:
-			return {'json': {'ok': False, 'error': 'already armed, or the token is under 16 characters'}}
-		system.util.getGlobals()[KEY] = sent
-		return {'json': {'ok': True}}
-	if held is None or sent != held:
-		return {'json': {'ok': False, 'error': 'not armed for this token'}}
-	if cmd == 'disarm':
-		del system.util.getGlobals()[KEY]
-		return {'json': {'ok': True}}
 
 	def resource(typeId, name):
 		from java.lang import Throwable as JThrowable
@@ -219,6 +201,16 @@ def doGet(request, session):
 				evts = [e for e in evts if [a for a in areas if unicode(e.getSource()).startswith('prov:%s:/tag:%s/' % (prov, a))]]
 			return {'json': {'ok': True, 'count': len(evts)}}
 
+		if cmd == 'eventrows':
+			# rows of alarm_events (one per transition) for the given areas over the last N hours, without Diagnostic priority:
+			# the Journal table's default filters list Low to Critical only
+			areas = [a for a in params.get('areas', '').split(',') if a]
+			since = system.date.toMillis(system.date.addHours(system.date.now(), -int(params.get('hours', '24'))))
+			where = ' OR '.join(["source LIKE ?"] * len(areas))
+			ds = system.db.runPrepQuery("SELECT COUNT(*) FROM alarm_events WHERE priority > 0 AND CAST(eventtime AS INTEGER) >= ? AND (" + where + ")",
+				[long(since)] + ['prov:AlarmDemo:/tag:%s/%%' % a for a in areas], 'AlarmDemoDB')
+			return {'json': {'ok': True, 'rows': int(ds.getValueAt(0, 0))}}
+
 		if cmd == 'journalacts':
 			# distinct alarms that went active in the window, counted from the journal's own events (works on Edge)
 			from java.util import Date
@@ -303,13 +295,14 @@ def doGet(request, session):
 			return {'json': {'ok': True, 'users': users, 'schedules': scheds}}
 
 		if cmd == 'wipe':
-			# Deletes only the demo's own named resources, and only on a gateway that holds nothing else of
+			# Deletes only the demo's own named resources (and the demo's seven usernames in the default user source), and only on a gateway that holds nothing else of
 			# anyone's: another tag provider, another database connection or another project is a shared gateway.
 			if params.get('confirm', '') != 'wipe-the-demo':
 				return {'json': {'ok': False, 'error': 'wipe needs confirm=wipe-the-demo'}}
+			projects = [unicode(x) for x in system.project.getProjectNames() if unicode(x) not in ('AlarmDemo', 'AlarmDemoProbe', 'Edge')]
 			providers = [unicode(r.getName()) for r in system.config.getResources(moduleId='ignition', typeId='tag-provider')]
 			conns = [unicode(r.getName()) for r in system.config.getResources(moduleId='ignition', typeId='database-connection')]
-			others = [x for x in providers if x not in ('System', 'default', 'AlarmDemo', 'edge')] + [x for x in conns if x != 'AlarmDemoDB' and not x.startswith('Test')]
+			others = ['project ' + x for x in projects] + [x for x in providers if x not in ('System', 'default', 'AlarmDemo', 'edge')] + [x for x in conns if x != 'AlarmDemoDB' and not x.startswith('Test')]
 			if others:
 				return {'json': {'ok': False, 'error': 'refusing to wipe a gateway that also holds: ' + ', '.join(others)}}
 			done = []

@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --spec) spec="$2"; shift ;; --cmd) cmd="$2"; shift ;; --name) name="$2"; shift ;; --glob) glob=1 ;;
   *) echo "break.sh: unknown $1" >&2; exit 2 ;; esac; shift; done
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-scan() { curl -s -H "X-Probe-Token: ${PROBE_TOKEN:?set PROBE_TOKEN}" "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 10; }
+scan() { curl -s -u "${IGN_ADMIN_USER:-admin}:${IGN_ADMIN_PASSWORD:?set IGN_ADMIN_PASSWORD}" "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 10; }
 snap() { rm -rf "$W/$1"; docker cp "$CONTAINER:$DIR" "$W/$1" >/dev/null; }
 run() { (cd "$HERE" && if [ -n "$cmd" ]; then bash -c "$cmd" 2>&1; else node --test ${name:+--test-name-pattern="$name"} "$spec" 2>&1; fi); }
 

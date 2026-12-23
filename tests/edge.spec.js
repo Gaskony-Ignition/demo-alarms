@@ -64,6 +64,18 @@ describe('the Edge zip', () => {
     // in either build: PROVIDER is the one place it comes from, checked in the next test
   });
 
+  test('the stand-in packager ships exactly the files git tracks under project/', () => {
+    // tests/lib/package-project.sh stands in for the shared library package.sh sources from outside this repo. What it
+    // does is zip a staged copy of project/ after package.sh's own hooks have run; whatever that library would add,
+    // drop or filter, this does not. So the one thing that can be checked here is that no tracked file is lost and
+    // no untracked one is picked up.
+    const tracked = execFileSync('git', ['ls-files', 'project/'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n')
+      .map((f) => f.replace(/^project\//, '')).sort();
+    assert.ok(tracked.length > 50);
+    assert.deepEqual(Object.keys(std).sort(), tracked, 'standard zip vs git ls-files project/');
+    assert.deepEqual(Object.keys(edge).sort(), tracked, 'Edge zip vs git ls-files project/');
+  });
+
   test('PROVIDER is edge in the Edge build and AlarmDemo in the standard one', () => {
     const code = 'ignition/script-python/AlarmDemo/alarms/code.py';
     assert.match(edge[code], /^PROVIDER = "edge"$/m);

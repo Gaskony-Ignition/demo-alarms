@@ -3,7 +3,7 @@
 // read the result from the gateway through the probe.
 //
 // Needs, in the environment: GATEWAY_URL (the Edge gateway), DEMO_PROJECT=Edge, DEMO_PROVIDER=edge,
-// DEMO_JOURNAL=EdgeJournal, PROBE_PROJECT=Edge, PROBE_TOKEN. `npm`-free: see the suite command in docs/TESTING.md.
+// DEMO_JOURNAL=EdgeJournal, PROBE_PROJECT=Edge, IGN_ADMIN_PASSWORD. See the suite command in docs/TESTING.md.
 //
 // Run: node --test tests/edge-gateway.spec.js
 const { test, describe, before, after } = require('node:test');
