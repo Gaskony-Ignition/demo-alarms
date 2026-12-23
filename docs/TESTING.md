@@ -113,6 +113,10 @@ Each command runs as written from the repo root with `bash`; the gateway comes f
 | `IGN_EDGE_CONTAINER` | the Edge gateway's container, for `tests/lib/load-edge.sh` | required by `edge-gateway` |
 | `PLAYWRIGHT` | a playwright install, if `require('playwright')` does not resolve | optional |
 
+A gateway in trial mode lapses after two hours and then answers `402 Trial Expired` to Perspective and WebDev, which looks
+like random failures. Run `node tools/reset-trial.js` (it presses Reset Trial on the Licensing page; login from
+`GATEWAY_URL` and `IGN_ADMIN_PASSWORD`) before a suite, on each gateway; a restart does not reset it.
+
 Run order: `import` (or `tests/lib/load.sh`, which builds with `package.sh` and imports the demo and the probe) first,
 `unload` last. `unit` and `edge` need no gateway; `edge` builds both zips with the repo's own `package.sh`.
 

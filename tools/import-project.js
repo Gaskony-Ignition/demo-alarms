@@ -53,7 +53,7 @@ const PROJECT = arg('name') || 'AlarmDemo';
 const OVERWRITE = has('overwrite');
 const STEP = parseInt(process.env.TIMEOUT_MS || '20000', 10);
 
-let url = arg('url') || (!CREDS && process.env.GATEWAY_URL), user, pass;
+let url = arg('url') || (!CREDS && (process.env.GATEWAY_URL || 'http://localhost:8088')), user, pass;
 // No credentials file: take the gateway and the login from the environment (GATEWAY_URL, IGN_ADMIN_USER,
 // IGN_ADMIN_PASSWORD), which is how tests/lib/load.sh and the suite commands in docs/TESTING.md call this.
 if (!CREDS && process.env.IGN_ADMIN_PASSWORD) { user = process.env.IGN_ADMIN_USER || 'admin'; pass = process.env.IGN_ADMIN_PASSWORD; }
