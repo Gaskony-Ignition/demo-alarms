@@ -363,9 +363,13 @@ describe('Notifications: live routing', () => {
 
   test('the routing table lists each active alarm of the site with the roster it goes to', async () => {
     await reopen('/notifications');
-    await g.until('both pump faults in the routing table, routed to Operations', async () => {
-      const t = await page.locator('body').innerText();
-      return /Raw Water Pump 2[\s\S]*Motor Fault/.test(t) && /High Lift Pump 1[\s\S]*Motor Fault/.test(t) && (t.match(/Operations/g) || []).length >= 3;
+    const rowOf = (name) => page.getByText(name, { exact: false }).filter({ hasText: 'Motor Fault' }).last().locator("xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' tr ')][1]");
+    await g.until('both pump faults in the routing table, each routed to Operations', async () => {
+      for (const name of ['Raw Water Pump 2', 'High Lift Pump 1']) {
+        const row = rowOf(name);
+        if (!(await row.count()) || !/Operations/.test(await row.innerText())) return false;
+      }
+      return true;
     }, { within: 20000, every: 500 });
     // the other site's alarms are not in it
     await siteButton('Manufacturing').click();

@@ -152,6 +152,9 @@ describe('Demo Control: Reset plant', () => {
     await g.writeTags({ 'Distribution/HighLiftPump01/Fault': true, 'Intake/RawWaterPump02/Fault': true });
     await g.until('residual to decay below 0.9', async () => (await g.tagValue('Chemical/ChlorineResidual')).value < 0.9, { within: 60000, every: 1000 });
     await g.until('a jam and a fault active', async () => {
+      // the pump fault is injected by hand and the plant clears a fault now and then (about one tick in fifty), so it
+      // is put back on every pass until its alarm is up; the jam is held by the scenario
+      await g.writeTags({ 'Distribution/HighLiftPump01/Fault': true });
       const a = (await g.openAlarms()).filter(g.isActive);
       return a.some((x) => /CasePacker\/Jam/.test(x.source)) && a.some((x) => /HighLiftPump01\/Fault/.test(x.source));
     }, { within: 20000, every: 500 });

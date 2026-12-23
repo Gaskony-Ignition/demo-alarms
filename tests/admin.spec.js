@@ -130,8 +130,17 @@ describe('read-only commands', () => {
     await g.quietPlant();
     await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
     await g.until('pump alarms active', async () => (await g.openAlarms()).filter((a) => g.isActive(a) && /Motor Fault/.test(a.source)).length >= 2, { within: 20000, every: 500 });
+    const t0 = Date.now() - 120000;
+    const waiting = (await g.openAlarms()).filter((a) => g.isActive(a) && /Motor Fault/.test(a.source)).map((a) => a.source);
     await g.probe('ackall');
     await g.quietPlant();
+    // The journal writes through store-and-forward, so an acknowledgement is in the table a moment after it is in the
+    // alarm system. The two analytics read the same journal one after the other: compare them once it has settled.
+    await g.until('the acknowledgements to be in the journal table', async () => {
+      const rows = (await g.probe('sql', { q: 'acks', since: String(t0) })).rows;
+      return waiting.every((src) => rows.some((r) => r[0] === src));
+    }, { within: 30000, every: 500 });
+    await g.sleep(2000);
     for (const q of [{ site: 'Water', hours: '1' }, { site: 'Water', hours: '24' }, { site: 'Manufacturing', hours: '24' }, { site: 'Water', hours: '8760' }]) {
       const r = await g.admin('parity', q);
       assert.equal(r.comparable, true);

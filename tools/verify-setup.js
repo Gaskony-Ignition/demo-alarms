@@ -98,7 +98,8 @@ const TITLES = ["Edge visualization module", "Database connection",
   // Assertions, so no person has to read the numbers. EXPECT_EDITION=standard (default) or edge.
   const edge = (process.env.EXPECT_EDITION || 'standard') === 'edge';
   const absent = res.rows.filter((r) => !r.present).map((r) => r.title);
-  const wantAbsent = edge ? ['Database connection', 'Journal tables', '30 days of history'] : ['Edge visualization module'];
+  // On Edge every row is on screen (the database ones say what Edge does instead); off Edge the Edge-only row is hidden.
+  const wantAbsent = edge ? [] : ['Edge visualization module'];
   const fails = [];
   const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what); };
   check(JSON.stringify(absent.sort()) === JSON.stringify(wantAbsent.slice().sort()),
@@ -107,8 +108,8 @@ const TITLES = ["Edge visualization module", "Database connection",
   check(clipped.length === 0, 'no row is clipped by the viewport');
   check(res.visible.setUpButton === true, 'Set up this gateway is on screen');
   check(res.visible.rebuildButton === !edge, `Rebuild 30-day history is ${edge ? 'absent' : 'on screen'}`);
-  check(res.visible.databaseCardHeadings >= (edge ? 0 : 1) && (edge ? res.visible.databaseCardHeadings === 0 : true),
-        `the database card is ${edge ? 'absent' : 'on screen'}`);
+  // "Database connection" is the checklist row's title and, off Edge, the card's heading too
+  check(res.visible.databaseCardHeadings === (edge ? 1 : 2), `the database card is ${edge ? 'absent (only the row names it)' : 'on screen'} (${res.visible.databaseCardHeadings} headings)`);
   check(res.scrolls.length === 0, `no scroll bar on the page or inside it (got ${JSON.stringify(res.scrolls)})`);
   await b.close();
   process.exit(fails.length ? 1 : 0);
