@@ -486,6 +486,8 @@ describe('area selectors and Shelve', () => {
   });
 
   test('the Area selector on Analytics recounts the activations for that area alone', async () => {
+    // the tiles are polled every 30 s, so a selector change can take that long to show
+    await g.quietPlant();
     await reopen('/analytics');
     const total = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
@@ -493,15 +495,16 @@ describe('area selectors and Shelve', () => {
     });
     const sum = (r) => Object.values(r.byPriority).reduce((a, b) => a + b, 0);
     await pick(page.locator('[data-component="ia.input.dropdown"]').nth(1), 'Intake');
-    await g.until('the tile to count Intake only', async () => (await total()) === sum(await g.probe('activations', { areas: 'Intake', hours: '24' })), { within: 20000, every: 500 });
+    await g.until('the tile to count Intake only', async () => (await total()) === sum(await g.probe('activations', { areas: 'Intake', hours: '24' })), { within: 40000, every: 500 });
     const intake = await total();
     await pick(page.locator('[data-component="ia.input.dropdown"]').nth(1), 'All areas');
-    await g.until('the tile to count the whole site', async () => (await total()) === sum(await g.probe('activations', { areas: g.WATER.join(','), hours: '24' })), { within: 20000, every: 500 });
+    await g.until('the tile to count the whole site', async () => (await total()) === sum(await g.probe('activations', { areas: g.WATER.join(','), hours: '24' })), { within: 40000, every: 500 });
     assert.ok((await total()) > intake, 'the whole site has more than one area');
   });
 
   test('Shelve on the Alarm Status table shelves the selected alarm for the chosen time, on the gateway', async () => {
     await g.probe('unshelveall');
+    await startPumpTrips(); // the Area selector test before this one leaves the plant quiet
     await reopen('/status');
     const table = page.locator('[data-component="ia.display.alarmstatustable"]');
     const target = 'Intake / Raw Water Pump 2 / Motor Fault';
