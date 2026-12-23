@@ -76,7 +76,14 @@ nothing else.
 ### 2. Tag provider — `AlarmDemo`
 
 `_tagProviderFix`, `system.config.create` / `replace`. A standard provider,
-value persistence Database, no read/write/edit permissions set.
+value persistence Database, tag reference store off, no read/write/edit
+permissions set. The store (`references.idb`) is rewritten on every script tag
+read or write, and the PlantSim timer reads and writes tags every second.
+
+A provider an earlier version made has the store on. Once per gateway start the
+PlantSim timer calls `AlarmDemo.setup.tuneProvider()`, which turns it off with
+`system.config.replace` and does nothing when it is already off. It leaves an
+Edge gateway's provider alone, since the platform owns that one.
 
 ### 3. Plant tags
 
@@ -86,6 +93,14 @@ value persistence Database, no read/write/edit permissions set.
 carries (`AlarmDemo.tagdata`). The collision policy is overwrite, scoped to the
 demo's own provider — the call names `[AlarmDemo]` and can reach nothing
 outside it. Tag values are simulated every second, so a rerun loses nothing.
+
+Every tag the timer writes is `"valuePersistence": "None"`, because Database
+persistence fsyncs the provider's `valueStore.idb` on every write, even of the
+same value. The five a person sets keep the default and survive a restart:
+`Plant/PlantMode`, and `DemoScenario` and `DemoScenarioActive` under `Plant` and
+`Utilities`. On a gateway set up by an earlier version `tuneProvider()` merges
+just that one property into the tags that lack it (`system.tag.configure`, merge
+mode), so a chosen scenario is not reset.
 
 It also writes a `Live` folder of memory tags (datasets and documents, no
 alarms) that the `PlantSim` timer fills each second with the values every
