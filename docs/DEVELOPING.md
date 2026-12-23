@@ -36,6 +36,10 @@ node tools/import-project.js --gateway fresh \
 
 node tools/layout-check.js --gateway fresh        # no hairline overflows
 
+# disk writes: the provider's reference store is off, and five minutes of
+# write_bytes from the gateway JVM, with a session open on the main page
+node tools/check-gateway-writes.js --container <gateway container>
+
 docker compose -f tools/fresh-gateway.yml down -v    # and it is blank again
 ```
 
@@ -487,6 +491,9 @@ tags/build_tags.py          generates tags/build/ and AlarmDemo.tagdata
 stamp_resources.py          restamps every project/**/resource.json
 project/                    the Ignition project, as an export tree
 tools/import-project.js     drives a gateway's Import Project, headlessly
+tools/check-gateway-writes.js  fails if the provider's tag reference store is on
+                            or the gateway JVM writes over 5 MiB a minute
+tests/                      unit tests for Setup, under CPython (python3 -m unittest discover -s tests)
 docs/                       these notes, REFERENCE.md, and the screenshots
 dist/                       the built project zip
 ```
