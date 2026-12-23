@@ -1,0 +1,229 @@
+# Report: real tests for the uncovered actions (branch `cloud/gas-562`)
+
+Unattended run against a throwaway Ignition 8.3.11 gateway (stock image, trial
+mode, started with Docker in the sandbox). The work is on `cloud/gas-562`, one
+commit on top of `main`; nothing was pushed to `main`, no tag, no release, no PR.
+
+## What was done
+
+- Wrote tests for every action `docs/TESTING.md` listed as uncovered or partly
+  covered: Setup (every Create button, and the one button, from a blank
+  gateway), Pick a scenario, Reset plant, Switch site, Acknowledge (Acknowledge
+  all, and Acknowledge on the Alarm Status table), every admin command, and the
+  Edge build as far as it can be checked without an Edge gateway.
+- Page tests click the real page with Playwright at 1366x640 and read the result
+  from the gateway through a **probe** (`tests/probe/`, a separate WebDev
+  project that only uses `system.*`): config resources, tag values, alarm state,
+  journal rows. Route tests call the admin endpoint and check the same way.
+  Nothing asserts a value the test set.
+- Rewrote `docs/TESTING.md` in the gate's format: `## Action inventory` with
+  `| Action | Surface | Test | Suite |` (41 rows, every action the old doc listed is
+  still there; the ones with no test say `uncovered` and why) and `## Suites`
+  with `| Suite | Command |`.
+- Fixed four real bugs the tests found (below), each with its test.
+- Loaded the project the way the repo's tools do: `package.sh` dev zip, then
+  `tools/import-project.js` (`tests/lib/load.sh`). The admin password was
+  generated, lives in the container's environment, was read into a shell
+  variable per command and handed to the importer through a pipe. It is in no
+  file and was never printed.
+
+## Results
+
+Every suite, three runs in a row, on the final commit (nothing skipped, no
+retries, no expected failures):
+
+| Suite | Command | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- | --- |
+| unit | `python3 -m unittest discover -s tests` | 18/18 | 18/18 | 18/18 |
+| setup | `node --test tests/setup.spec.js` | 10/10 | 10/10 | 10/10 |
+| plant | `node --test tests/plant.spec.js` | 12/12 | 12/12 | 12/12 |
+| admin | `node --test tests/admin.spec.js` | 19/19 | 19/19 | 19/19 |
+| edge | `node --test tests/edge.spec.js` | 7/7 | 7/7 | 7/7 |
+
+That is 66 tests, 198 passing runs, 0 failures. The three runs finished inside
+the gateway's first two hours, so the trial lapse was not reached or reset.
+
+An earlier three-run pass was not clean and is why two bugs were found: the
+admin suite failed once in its first run (a user was not created, bug 2) and the
+Edge suite failed once under load (a test compared two files that carry the
+build's timestamp, a bug in the test, fixed: `tests/edge.spec.js` now compares
+resource files without their timestamp). Both were chased, not re-run until
+green; the user-creation one was re-run 60 times on the fixed code (about 420
+users created, no failure).
+
+- Lint: `tool-standards/gate/lint-gate.sh .` printed
+  `lint-gate: pass - 0 new, 0 baseline, 2 excepted, 0 warnings`.
+  `lint-baseline.json` is untouched. (The first run had one warning, a comment block
+  over three lines in my change; I shortened it. Same for the roster comment.)
+- `node tools/layout-check.js` on the final project: "no element overflows by
+  1..4px", both sidebar states, all nine screens. No view changed in this work, and
+  `tests/setup.spec.js` and `tests/plant.spec.js` also assert there is no page scroll
+  and no inner scroll bar on Setup and Demo Control at 1366x640.
+- `tests/lib/matches-repo.sh`: "gateway copy matches the repo build (87 files)" after
+  the break-checks and at the end.
+- Containers stopped and removed (`docker ps -a` is empty). The Docker daemon, which
+  I started because none was running, was stopped last.
+
+## Break-checks
+
+Each was made to fail on the gateway's copy of the project (Edge ones in the
+working tree), watched to fail, restored, the gateway's copy checked
+byte-for-byte against what it was before, and the test re-run to pass.
+52 checks on the gateway/working tree plus the unit break; none unproven.
+The list is also in `docs/TESTING.md`.
+
+| Break | First test to fail |
+| --- | --- |
+| Setup: tag provider created with the reference store ON | Create on Tag provider makes the provider with the reference store off |
+| Setup: plant tags written for only three areas | Create on Plant tags writes 122 tags and 76 alarms into the provider |
+| Setup: journal tables never created | Create on Journal tables makes alarm_events and alarm_event_data |
+| Setup: journal profile writes to the wrong datasource | Create on Alarm journal profile makes a profile writing to the demo database |
+| Setup: history rebuilt over 7 days, not 30 | Create on 30 days of history writes exactly the rows it reports, spread over 30 days |
+| Setup: database connection points at another file | Create on Database connection makes the SQLite connection |
+| Setup: rosters written as files and scanned (the original behaviour) | Create on Shift schedules makes the schedules, the seven people and the three rosters |
+| Setup: the one button skips the tag provider | Set up this gateway creates everything, and pressing it again changes nothing |
+| Plant: scenario tags swapped between the sites | each scenario button writes that scenario to its own site and nowhere else |
+| Plant: Storm button selects None | each scenario button writes that scenario to its own site and nowhere else |
+| Plant: Pump trips scenario no longer trips pump 1 | Pump trips: both pumps fault and their Motor Fault alarms go active and unacknowledged |
+| Plant: Case packer jam scenario no longer jams the packer | Case packer jam: the packer jams, the line stops and its alarms are raised |
+| Plant: PLC comms loss no longer raises the SCADA comms fault | PLC comms loss: both sites flag a comms fault, and both Diagnostic alarms go active |
+| Plant: Storm no longer raises turbidity | Storm: raw turbidity climbs well above normal |
+| Plant: chlorine failure no longer starves the dose | Chlorine dose pump failure: the residual decays until the Critical compliance alarm is active |
+| Plant: Reset plant leaves pump 1 faulted | after faults and two scenarios, Reset plant returns both plants to normal and the alarms clear |
+| Plant: Reset plant button does nothing | after faults and two scenarios, Reset plant returns both plants to normal and the alarms clear |
+| Plant: the Manufacturing button selects Water | switching site rescopes the header, the sidebar counts, the scenario list and every screen |
+| Plant: the Alarm Status filter ignores the site | switching site rescopes the header, the sidebar counts, the scenario list and every screen |
+| Plant: Acknowledge all acknowledges only the first alarm | Acknowledge all on Demo Control acknowledges every alarm on both sites and journals each acknowledgement |
+| Plant: the Acknowledge all button does nothing | Acknowledge all on Demo Control acknowledges every alarm on both sites and journals each acknowledgement |
+| Plant: the Alarm Status table is given a filter that matches nothing | Acknowledge on the Alarm Status table acknowledges only the selected alarm |
+| Admin: persistence says <unset> for a path that is not a tag | persistence reports each tag its own valuePersistence, <unset> for the provider default |
+| Admin: journal analytics count each bundle of a live alarm twice | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
+| Admin: reset does nothing | reset clears the scenarios and the injected faults |
+| Admin: ackall reports 0 and acknowledges nothing | ackall acknowledges every unacknowledged alarm and says how many |
+| Admin: analytics ignores the site for the KPIs | analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds |
+| Admin: fix creates nothing | fix creates one item, in dependency order, and each is what the gateway then holds |
+| Admin: setup ignores force | setup creates what is missing and is safe to run twice; force puts edited rosters back |
+| Admin: createdb overwrites an existing name | createdb refuses a name that exists and makes a new SQLite connection under another |
+| Admin: db does not save the name | db reads the connection the demo uses and sets it; check follows |
+| Admin: backfill ignores days | backfill rewrites the demo history: the rows it reports are the rows in the table, over the days asked |
+| Admin: status drops a tag | no cmd is status; status reports the water tags and the alarm roll-up from the live gateway |
+| Admin: journal reports a count of 0 | journal reads the events back through the profile: the count is what the journal holds |
+| Admin: rosters returns no cards | rosters returns the three rosters with the members the gateway holds, and the seven people |
+| Admin: summary counts zero rows | summary counts the demo rows by priority and event type, and the counts add up to the table |
+| Admin: unknown commands answer without naming the command | unknown commands are refused by name |
+| Admin: scenario does not select the scenario | scenario selects a scenario on its own site; an unknown name selects None |
+| Admin: check reports the rosters row ok on an empty gateway | check reports every item and changes nothing |
+| Setup: every row reads READY whether or not it is | a blank gateway shows every row MISSING with a Create button |
+| Setup: checklist rows are 34 px, not 28 (the list scrolls at 1366x640) | every row is READY and nothing in this screen scrolls at 1366x640 |
+| Demo Control: the scenario list needs 420 px, not 256 (the page scrolls at 1366x640) | the Demo Control page fits 1366x640 without scrolling |
+| Demo Control: Water scenarios are offered on both sites | the selected site is the one the next scenario press applies to |
+| Admin: version reports the wrong build | version names the project and the build |
+| Edge: the tag-path substitution is dropped from package.sh | package.sh produces both zips, with the same files |
+| Edge: the Edge title is not applied | the two builds differ only by the provider name, and the title and description say Edge |
+| Edge: the database connection is renamed along with the provider | what must keep the demo name keeps it: the script package, the connection, the journal profile |
+| Edge: PROVIDER is left as AlarmDemo | package.sh produces both zips, with the same files |
+| Edge: a view is missing from the repo that the generator writes | every view in the repo is in both zips, and no stale one is |
+| Edge: a tag path in the views names a tag that is not in the tree | every literal tag path in the Edge build is a tag in the tree Setup writes, under the edge provider |
+| Edge: package.sh makes no Edge zip | package.sh produces both zips, with the same files |
+| Admin: fix on an item with no fix says nothing is wrong | fix refuses an item that cannot be created and one that does not exist |
+| Setup: a demo user's password is not redrawn when it has a run of four (`roster/code.py`, run under CPython) | test_a_draw_with_four_in_a_row_is_redrawn, test_the_password_has_no_run_of_four_whatever_is_drawn |
+
+## Bugs fixed
+
+1. **Setup: On-call rosters row stayed MISSING after Create** (`roster/code.py`,
+   `ensureRosters`). The rosters were written as files and registered by a scan
+   after the script returned, so the page's re-check ran first. Now
+   `system.config.create`/`replace`, which register before they return. Test:
+   `tests/setup.spec.js` "Create on Shift schedules ...". Break-check: put the old
+   code back, the test fails.
+2. **Setup left a person out about one run in twenty** (`roster/code.py`,
+   `_addPerson`). The demo users' random UUID password is refused by the default
+   user source when it has four of one character in a row (about 1 in 140 per
+   user). Found as a flake of the admin suite (`user dwilson rejected: Too many
+   repeated characters in succession`). The password is redrawn. Test:
+   `tests/test_roster_password.py` (deterministic, under CPython).
+3. **No-database analytics counted acknowledgements twice** (`journalq/code.py`,
+   `_events`). A live alarm's later journal events repeat the earlier bundles, so
+   the journal path counted each ack and clear two or three times: "unacknowledged"
+   went to -29% and `?cmd=parity` answered `ok:false` on any gateway with live
+   alarms. This is the path an Edge gateway runs, so Edge's KPI tile would have
+   shown it. Each bundle is counted once. Test: `tests/admin.spec.js` "parity: ...".
+4. **`?cmd=persistence` called a missing tag `<unset>`** (admin `doGet.py`). That
+   reads as "provider default"; it now returns `no such tag: <path>`. Test:
+   `tests/admin.spec.js` "persistence reports ...".
+
+## Findings not fixed
+
+- `project/ignition/script-python/AlarmDemo/roster/code.py:142` `_writeRoster`, used
+  by `addMember` (line 441) and `removeMember` (line 451): the Notifications
+  screen's roster edit still writes a file and asks for a scan, the pattern that
+  bug 1 fixed in Setup. A re-read straight after an edit may show the old members
+  for a moment. Not clicked by any test (uncovered in `docs/TESTING.md`). Fix: use
+  `system.config.replace` with the resource's signature, as `ensureRosters` does.
+- `package.sh:178-179` needs `modules/package-project.sh` from a workspace that is
+  not in the repo, so the repo's own build cannot run from a clone. I wrote
+  `tests/lib/package-project.sh`, a stand-in that implements only what
+  `package.sh` uses and skips the readme/a11y/lint gates the real library runs.
+  Fix: vendor the library, or have `package.sh` say how to get it.
+- `package.sh:122` and `:127`: the `prov:AlarmDemo:` substitution and its proof
+  match nothing; no file holds that literal (the source filters are built from
+  `PROVIDER` at run time). Harmless, but it reads as protection that is not there.
+- `tools/verify-setup.js:29`, `tools/theme-check.js:81`, `tools/shoot-page.js:15`,
+  `tools/commission.js:39`: `waitUntil: 'networkidle'`. On 8.3.11 the gateway home
+  page never goes idle, which broke `import-project.js` and `dismiss-quickstart.js`
+  (fixed). I did not run these four against a gateway; `layout-check.js` (also
+  `networkidle`) passed on Perspective pages. Fix: wait for `load` and then for the
+  element the tool needs.
+- Re-importing with Allow Overwrite does **not** replace a project file that was
+  edited on disk and not scanned: the gateway kept my hand-edited copy and the
+  import reported success. That is how a stale project passes a test for the wrong
+  reason (the point `DEVELOPING.md` already makes about `?cmd=version`).
+  `tests/lib/matches-repo.sh` compares the gateway's copy to the repo to catch it.
+- Docs: README/REFERENCE say "122 tags". The provider holds 138 tag nodes: the 122
+  plant tags in nine areas and the 16 `Live` values the timer publishes.
+  `tests/setup.spec.js` asserts 122 + 16 and 76 alarms.
+- The simulation breaks down at random (a machine fault about every few minutes,
+  `sim/code.py`, `simmfg/code.py`), and some alarms (a residual drifting past its
+  limit) come and go on their own. The tests are written for that: "quiet" means
+  nothing waiting to be acknowledged, counts are compared with the alarm system at
+  the same moment, never a fixed number.
+
+## What could not be verified, and why
+
+- Anything on Ignition Edge: no Edge gateway. Not checked by any test: that Edge
+  accepts the Edge project, that the Edge-only Setup row switches the visualization
+  module, that Edge's own provider is called `edge`, that its journal is the LOCAL
+  one read by `AlarmDemo.journalq`, that there is no database module, the session
+  limit. `tests/edge.spec.js` proves the build: the rename is complete, nothing
+  that must keep the demo name was renamed, the two zips differ in nothing else,
+  every literal tag path is in the tree Setup writes. `AlarmDemo.journalq` was run
+  on a standard gateway through `?cmd=parity` (its arithmetic, not Edge). Running
+  the Edge zip as a second project on the standard gateway (provider `edge`) would
+  add run-time evidence; I did not do it.
+- The ten non-listed screens' contents (Journal, Metrics, Analytics, Notifications,
+  People & Shifts) beyond scrolling and the Analytics numbers through the route.
+- Themes (no test picks one; `tools/theme-check.js` was not run: no custom themes
+  on the throwaway gateway).
+- `tools/check-gateway-writes.js` (five minutes of disk writes) was not run.
+- The shared packaging library's readme and a11y gates (not in the repo).
+
+## Decisions
+
+- No question could be asked, so: probe project instead of reading state through
+  the demo's own routes (a bug in the demo cannot hide from its own report);
+  setup tests start from a gateway the probe wipes, so they test a real blank
+  install; scenario and acknowledge tests set their conditions with the probe, not
+  with the buttons under test.
+- `package.sh` cannot run here, so `tests/lib/package-project.sh` stands in, and the
+  Edge spec builds with the real `package.sh` through it.
+- Tests use `node:test` with the `playwright` library already on the machine, so no
+  new dependency or `package.json`. Suites run one at a time: they share a gateway.
+- Waits poll a gateway state with a stated deadline (`until(...)`); nothing re-runs a
+  failed assertion. The longest are the chlorine scenario (120 s for the "about a
+  minute" decay) and the 180 s for the whole Setup.
+- The break-checks edit the gateway's project folder and ask for a project scan
+  through the probe, because the gateway does not watch files and an overwrite
+  import keeps a hand-edited file (see findings).
+- Commit trailer: only `Co-Authored-By`; no session line or link anywhere.
+- Left alone on purpose: README (word cap), `lint-baseline.json`, the views (none
+  needed to change).
