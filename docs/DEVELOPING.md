@@ -494,6 +494,7 @@ tools/import-project.js     drives a gateway's Import Project, headlessly
 tools/check-gateway-writes.js  fails if the provider's tag reference store is on
                             or the gateway JVM writes over 5 MiB a minute
 tests/                      unit tests for Setup, under CPython (python3 -m unittest discover -s tests)
+docs/TESTING.md              every action and the test that covers it
 docs/                       these notes, REFERENCE.md, and the screenshots
 dist/                       the built project zip
 ```
