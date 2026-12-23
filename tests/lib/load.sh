@@ -46,11 +46,13 @@ fi
 if [ "$PROBE" = 1 ]; then
   pz=$(mktemp -d)/AlarmDemoProbe.zip
   (cd "$HERE/tests/probe" && zip -qr "$pz" .)
-  import "$pz" AlarmDemoProbe
-  rm -rf "$(dirname "$pz")"
-  # The import page says "listed" a moment before the WebDev resource answers: wait for it (HTTP 200) rather than race it.
-  for _ in $(seq 1 40); do
-    [ "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER_:$IGN_ADMIN_PASSWORD" "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ] && break
-    sleep 3
+  probe_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER_:$IGN_ADMIN_PASSWORD" "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ]; }
+  # The import page says "listed" a moment before the WebDev resource answers, and an import made straight after
+  # another project's is sometimes dropped: wait for HTTP 200, import once more if it never comes, then fail.
+  for attempt in 1 2; do
+    import "$pz" AlarmDemoProbe
+    for _ in $(seq 1 20); do probe_up && break 2; sleep 3; done
   done
+  probe_up || { echo "load.sh: the probe did not come up after two imports" >&2; exit 1; }
+  rm -rf "$(dirname "$pz")"
 fi
