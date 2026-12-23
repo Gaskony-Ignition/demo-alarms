@@ -93,6 +93,7 @@ describe('sidebar keyboard', () => {
 });
 
 describe('Journal and Analytics windows', () => {
+  after(async () => { await g.quietPlant(); });
   const WINDOWS = [['8 hours', 8], ['24 hours', 24], ['7 days', 168], ['30 days', 720]];
 
   test('each Analytics window button recounts the activations over that window, for the selected site', async () => {
@@ -120,6 +121,7 @@ describe('Journal and Analytics windows', () => {
   });
 
   test('each Journal window button changes the table to that window, and the count is the journal\'s rows for the selected site, exactly', async () => {
+    await g.quietPlant();
     await reopen('/journal');
     const head = async () => (await page.locator('[data-component="ia.display.alarmjournaltable"]').innerText()).split('\n').slice(0, 2).join(' ');
     const shown = async () => Number(((await head()).match(/(\d+)\s+alarm events/) || [])[1]);

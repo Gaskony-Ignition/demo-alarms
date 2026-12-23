@@ -9,11 +9,11 @@ the platform's own `system.*` calls and none of the demo's scripts. Route tests 
 same way. A test never asserts a value it set itself.
 
 > **The probe is test-only. Never load it on a real or shared gateway.** It can write tags in the demo's own provider
-> and delete everything Setup creates. It therefore answers only to a token the test run generates
-> (`PROBE_TOKEN`, sent in the `X-Probe-Token` header and held in gateway memory, never in a file or a log), writes only
-> to `[AlarmDemo]` and `[edge]` tags, deletes only the demo's own named resources, and refuses to wipe a gateway that
-> also holds another tag provider or database connection. `tests/lib/unload.sh` disarms it, deletes the project and
-> requires its URL to answer 404.
+> and delete everything Setup creates. Its WebDev resource therefore requires a logged-in gateway Administrator (HTTP
+> Basic; no token, no first-caller arming), it writes only to `[AlarmDemo]` and `[edge]` tags, deletes only the demo's
+> own named resources and users, and refuses to wipe a gateway that also holds another project, tag provider or
+> database connection (`tests/probe.spec.js`). `tests/lib/unload.sh` deletes the project and `tests/lib/unload-edge.sh`
+> removes it from Edge; each requires the probe's URL to answer 404.
 
 ## Action inventory
 
@@ -36,6 +36,7 @@ same way. A test never asserts a value it set itself.
 | Setup: Use this one (name an existing connection) | Setup screen, Use this one | `tests/setup.spec.js` "Use this one points the demo at the connection named in the box, and nothing else" | setup |
 | Setup: Reset rosters and shifts | Setup screen, Reset rosters and shifts | `tests/setup.spec.js` "Reset rosters and shifts puts the rosters and everyone back on the shifts the demo was designed around" | setup |
 | Setup: Rebuild 30-day history | Setup screen, Rebuild | `tests/setup.spec.js` "Rebuild 30-day history replaces the history with 30 days of it and reports the rows it wrote" | setup |
+| The PlantSim timer runs both plant simulations every second and publishes the Live values | Gateway timer, `project/ignition/timer/PlantSim` | `tests/plant.spec.js` "each scenario button writes that scenario to its own site and nowhere else" and the scenario-effect tests (Pump trips, Case packer jam, PLC comms loss, Storm, Chlorine dose pump failure) - each effect on the tags is the timer running; `tests/setup.spec.js` "Create on Plant tags writes 122 tags and 76 alarms into the provider" (a tag the timer writes moves); `tools/check-gateway-writes.js` (its write volume) | plant |
 | Gateway start or project scan on a provider set up by an earlier version | Gateway timer | `tests/test_provider_tuning.py` (`tuneProvider`, shimmed `system`); on a real gateway `tools/check-gateway-writes.js` sees the result | unit |
 | Disk writes and tag persistence stay low | Gateway | `tools/check-gateway-writes.js`: store off, three timer-written tags None, under 5 MiB a minute (run for two minutes by the suite command; the tool's default is five) | writes |
 | Pick a demo scenario | Demo Control, scenario buttons | `tests/plant.spec.js` "each scenario button writes that scenario to its own site and nowhere else", plus the effect of Pump trips, Case packer jam, PLC comms loss, Storm and Chlorine dose pump failure on tags and alarms | plant |
@@ -44,6 +45,7 @@ same way. A test never asserts a value it set itself.
 | Pick a theme | Sidebar, theme picker | `tests/screens.spec.js` "picking a theme restyles the session, shows in the picker and survives a reload" | screens |
 | Themes keep the CSS contract the demo needs (colour-scheme, border shorthand) | Every theme on the gateway | `tools/theme-check.js` | theme |
 | Open each screen from the sidebar | Sidebar links | `tests/screens.spec.js` "each link opens its screen, and the page title says which" | screens |
+| Open each screen from the keyboard (focus a sidebar link, Enter or Space) | Sidebar links, onKeyDown | `tests/screens.spec.js` "each of the nine links takes keyboard focus and opens its screen on Enter, and on Space" and "other keys do not navigate" | screens |
 | Collapse and expand the sidebar | Sidebar toggle | `tests/screens.spec.js` "the rail toggle shrinks the sidebar to an icon rail and back" | screens |
 | Overview: read the plant mimic and the active-alarm table for the selected site | Overview screen | `tests/screens.spec.js` "Overview: each area says how many alarms it has, the active-alarm table lists them, and the numbers are the live tags" | screens |
 | Alarm Status: show the selected site's alarms only | Alarm Status screen | `tests/plant.spec.js` "switching site rescopes the header, the sidebar counts, the scenario list and every screen" | plant |
@@ -51,7 +53,8 @@ same way. A test never asserts a value it set itself.
 | Alarm Status: Shelve the selected alarm | Alarm Status table, Shelve | `tests/screens.spec.js` "Shelve on the Alarm Status table shelves the selected alarm for the chosen time, on the gateway" | screens |
 | Acknowledge alarms: Acknowledge all | Demo Control, Acknowledge all | `tests/plant.spec.js` "Acknowledge all on Demo Control acknowledges every alarm on both sites and journals each acknowledgement" | plant |
 | Acknowledge alarms: acknowledge one from the table | Alarm Status table, Acknowledge | `tests/plant.spec.js` "Acknowledge on the Alarm Status table acknowledges only the selected alarm" | plant |
-| Priority colour: Whole row and Priority only | Alarm Status, Journal and Overview switch | `tests/screens.spec.js` "Whole row and Priority only recolour the Alarm Status table and hold on the Journal" | screens |
+| Priority colour: Whole row and Priority only on Alarm Status and Journal | Alarm Status and Journal switch | `tests/screens.spec.js` "Whole row and Priority only recolour the Alarm Status table and hold on the Journal" | screens |
+| Priority colour: Whole row and Priority only on the Overview (its own switch) | Overview switch | `tests/screens.spec.js` "the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table" | screens |
 | Journal: choose the window (8 hours to 30 days) | Journal screen, window buttons | `tests/screens.spec.js` "each Journal window button changes the table to that window, for the selected site" | screens |
 | Analytics: choose the window (8 hours to 30 days) | Analytics screen, window buttons | `tests/screens.spec.js` "each Analytics window button recounts the activations over that window, for the selected site" | screens |
 | Analytics: choose an Area | Analytics, Area selector | `tests/screens.spec.js` "the Area selector on Analytics recounts the activations for that area alone" | screens |
@@ -59,7 +62,7 @@ same way. A test never asserts a value it set itself.
 | Notifications: read where each active alarm is routed | Notifications screen, routing table | `tests/screens.spec.js` "the routing table lists each active alarm of the site with the roster it goes to" | screens |
 | Notifications: remove a person from a roster, add one | Notifications screen, x and + | `tests/screens.spec.js` "x removes a person from a roster and + adds one, on the gateway" | screens |
 | People & Shifts: move a person to Day, Arvo, Night or Always | People & Shifts, shift buttons | `tests/screens.spec.js` "each shift button puts that person on that Ignition schedule" | screens |
-| Open the Escalation rules popup | People & Shifts and Notifications, Escalation rules | `tests/screens.spec.js` "opens from /people with the five priorities and who each notifies, and closes" and "opens from /notifications with the five priorities and who each notifies, and closes" | screens |
+| Open the Escalation rules popup | People & Shifts and Notifications, Escalation rules | `tests/screens.spec.js` "opens from /people with the five priorities and who each notifies, and closes" and "opens from /notifications with the five priorities and who each notifies, and closes" (each priority's own row is read: who it notifies, when, who it escalates to, after how long) | screens |
 | Every screen fits 1366x640 with no page scroll and no hairline scroll bar, sidebar open or shut | All nine screens | `tests/screens.spec.js` "none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut"; also `tools/layout-check.js` (run at 1366x640) | layout |
 | Admin endpoint: `status` (and no `cmd`), `version`, an unknown `cmd` | `/system/webdev/<project>/admin` | `tests/admin.spec.js` "version names the project and the build", "no cmd is status; status reports the water tags and the alarm roll-up from the live gateway", "unknown commands are refused by name" | admin |
 | Admin endpoint: `check` | `/admin?cmd=check` | `tests/admin.spec.js` "check reports every item and changes nothing" | admin |
@@ -72,8 +75,11 @@ same way. A test never asserts a value it set itself.
 | Admin endpoint: `analytics` and `parity` | `/admin?cmd=analytics`, `?cmd=parity` | `tests/admin.spec.js` "analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds" and "parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live" | admin |
 | Admin endpoint: `rosters` and `journal` | `/admin?cmd=rosters`, `?cmd=journal` | `tests/admin.spec.js` "rosters returns the three rosters with the members the gateway holds, and the seven people" and "journal reads the events back through the profile: the count is what the journal holds" | admin |
 | Import the project zip on a blank gateway | Config, Projects, Import Project | `tools/import-project.js` (drives the import and fails if it does not register); every suite is then run on what it imported, and `tests/lib/load.sh` is how | import |
-| Take the test probe off a gateway | Config, Projects | `tests/lib/unload.sh` (disarms the probe, deletes the project with `tools/delete-project.js`, requires its URL to answer 404) | unload |
-| Build both zips with `package.sh` | `package.sh` | `tests/edge.spec.js` "package.sh produces both zips, with the same files" and "every view in the repo is in both zips, and no stale one is" | edge |
+| Import: where the gateway and login come from (flag, credentials file, environment) | `tools/import-project.js` | `tests/tools.spec.js` "a credentials file with no entry for the gateway does not shadow the environment login" and the other five tests there | tools |
+| The test probe answers only the administrator, writes only the demo providers, wipes only a gateway that holds nothing else | Probe (test-only) | `tests/probe.spec.js` "it answers nobody without the administrator login", "it writes only the demo's own providers", "wipe needs its confirmation" and "wipe refuses, and nothing the demo has is deleted" | probe |
+| Take the test probe off a standard gateway | Config, Projects | `tests/lib/unload.sh` (deletes the project with `tools/delete-project.js`, requires its URL to answer 404) | unload |
+| Take the test probe off an Edge gateway | Ignition Edge project folder | `tests/lib/unload-edge.sh` (removes the probe resource, restarts, requires 404) | unload-edge |
+| Build both zips with `package.sh`; the stand-in packager ships exactly the tracked files | `package.sh` | `tests/edge.spec.js` "the stand-in packager ships exactly the files git tracks under project/", `tests/edge.spec.js` "package.sh produces both zips, with the same files" and "every view in the repo is in both zips, and no stale one is" | edge |
 | Edge build: the provider is renamed everywhere and nothing else changes | `package.sh` Edge zip | `tests/edge.spec.js` "no tag path or alarm source filter still names the AlarmDemo provider", "PROVIDER is edge in the Edge build and AlarmDemo in the standard one", "what must keep the demo name keeps it: the script package, the connection, the journal profile", "the two builds differ only by the provider name, and the title and description say Edge", "every literal tag path in the Edge build is a tag in the tree Setup writes, under the edge provider" | edge |
 | Edge install: unzip the Edge build over Edge's project folder and run the install step | Ignition Edge (stock image, IGNITION_EDITION=edge, trial) | `tests/edge-gateway.spec.js` "the install step on Edge (the admin route, since no session opens until Perspective is on) sets everything up"; the install itself is `tests/lib/load-edge.sh` | edge-gateway |
 | Edge: pick a scenario and see its alarms in Edge's own journal | Ignition Edge, Demo Control | `tests/edge-gateway.spec.js` "Pick a scenario: Pump trips faults the pumps and the alarms are in Edge's own journal" | edge-gateway |
@@ -92,6 +98,8 @@ same way. A test never asserts a value it set itself.
 | admin | `node --test tests/admin.spec.js` |
 | screens | `node --test tests/screens.spec.js` |
 | edge | `node --test tests/edge.spec.js` |
+| tools | `node --test tests/tools.spec.js` |
+| probe | `node --test tests/probe.spec.js` |
 | edge-gateway | `tests/lib/load-edge.sh && GATEWAY_URL="${EDGE_URL:-http://localhost:8089}" DEMO_PROJECT=Edge DEMO_PROVIDER=edge DEMO_JOURNAL=EdgeJournal PROBE_PROJECT=Edge node --test tests/edge-gateway.spec.js` |
 | verify-setup | `node tools/verify-setup.js "${GATEWAY_URL:-http://localhost:8088}" AlarmDemo` |
 | verify-setup-edge | `EXPECT_EDITION=edge node tools/verify-setup.js "${EDGE_URL:-http://localhost:8089}" Edge` |
@@ -100,6 +108,7 @@ same way. A test never asserts a value it set itself.
 | layout | `node tools/layout-check.js --url "${GATEWAY_URL:-http://localhost:8088}"` |
 | import | `node tools/import-project.js --gateway local --zip "$(tests/lib/build.sh)/dist/Alarm_Demo.zip" --name AlarmDemo --overwrite` |
 | unload | `tests/lib/unload.sh` |
+| unload-edge | `tests/lib/unload-edge.sh` |
 
 Each command runs as written from the repo root with `bash`; the gateway comes from the environment:
 
@@ -107,8 +116,7 @@ Each command runs as written from the repo root with `bash`; the gateway comes f
 | --- | --- | --- |
 | `GATEWAY_URL` | the standard gateway | `http://localhost:8088` |
 | `EDGE_URL` | the Edge gateway | `http://localhost:8089` |
-| `PROBE_TOKEN` | the token the probe answers to; 16+ characters you generate for the run (`export PROBE_TOKEN=$(openssl rand -hex 16)`), never written to a file or printed | required by `setup`, `plant`, `admin`, `screens`, `edge-gateway` |
-| `IGN_ADMIN_PASSWORD`, `IGN_ADMIN_USER` | `import`, `unload` and `tests/lib/load.sh`: the gateway's admin login | user `admin`; password required |
+| `IGN_ADMIN_PASSWORD`, `IGN_ADMIN_USER` | the gateway's Administrator login: the probe requires it (HTTP Basic), and `import`, `unload`, `tools/reset-trial.js` and `tests/lib/load.sh` log in with it. Never write it to a file or print it | user `admin`; password required by every gateway suite |
 | `IGN_CONTAINER` | the standard gateway's container, for `writes` (it reads `/proc` and the provider's config) | required by `writes` |
 | `IGN_EDGE_CONTAINER` | the Edge gateway's container, for `tests/lib/load-edge.sh` | required by `edge-gateway` |
 | `PLAYWRIGHT` | a playwright install, if `require('playwright')` does not resolve | optional |
@@ -118,25 +126,29 @@ like random failures. Run `node tools/reset-trial.js` (it presses Reset Trial on
 `GATEWAY_URL` and `IGN_ADMIN_PASSWORD`) before a suite, on each gateway; a restart does not reset it.
 
 Run order: `import` (or `tests/lib/load.sh`, which builds with `package.sh` and imports the demo and the probe) first,
-`unload` last. `unit` and `edge` need no gateway; `edge` builds both zips with the repo's own `package.sh`.
+`unload` and `unload-edge` last. `unit` and `edge` need no gateway; `edge` builds both zips with the repo's own `package.sh`.
 
 ## Running them on throwaway gateways
 
 ```bash
-export IGN_ADMIN_PASSWORD=$(openssl rand -hex 12) PROBE_TOKEN=$(openssl rand -hex 16)
+export IGN_ADMIN_PASSWORD=$(openssl rand -hex 12)
 docker run -d --name ign-test -p 8088:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
   -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 docker run -d --name ign-edge -p 8089:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
   -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=edge inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 export IGN_CONTAINER=ign-test IGN_EDGE_CONTAINER=ign-edge
-tests/lib/load.sh      # package.sh dev zip + the probe, imported with tools/import-project.js, probe armed with PROBE_TOKEN
+tests/lib/load.sh      # package.sh dev zip + the probe, imported with tools/import-project.js
 # ...the commands in the Suites table, each from the repo root; the gateways run in trial mode (two hours)
-tests/lib/unload.sh    # last: the probe is gone and its URL answers 404
+tests/lib/unload.sh && tests/lib/unload-edge.sh    # last: the probes are gone and their URLs answer 404
 ```
 
 `tests/lib/build.sh` runs the repo's own `package.sh` from a scratch workspace, with `tests/lib/package-project.sh`
 standing in for the shared packaging library that `package.sh` expects above the repo (it does not run that library's
-readme, a11y and lint gates). `tests/lib/matches-repo.sh` proves the gateway's copy of the project is the repo's.
+readme, a11y and lint gates). **What the stand-in does not cover:** the real library's own gates (readme word cap,
+a11y, lint), any file it would add, filter or rename (its file list is unknown from here), signing or version
+stamping beyond what `package.sh` itself does, and its zip layout rules. The one thing checked is that the stand-in
+loses no tracked file and picks up no untracked one (`tests/edge.spec.js` compares both zips with
+`git ls-files project/`). `tests/lib/matches-repo.sh` proves the gateway's copy of the project is the repo's.
 
 ## The Edge gateway
 
@@ -157,7 +169,7 @@ gateway's copy of the project (the file edited in the running gateway's project 
 through the probe; for the Edge-build rows, in the working tree, because that build is made by `package.sh`), the
 named test was watched to fail, the file was put back, the gateway's copy was checked byte for byte against what it
 was before the break, and the test was run again and passed. `tests/lib/break.sh` does one; `break-all.sh`,
-`break-more.sh`, `break-edge.sh`, `break-round2.sh` and `break-round3.sh` hold the list, and
+`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh` and `break-round4.sh` hold the list, and
 `tests/lib/matches-repo.sh` checks the gateway's copy against a fresh `package.sh` build of the repo.
 
 
@@ -245,6 +257,19 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Analytics: the Area selector is ignored | the Area selector on Analytics recounts the activations for that area alone |
 | Alarm Status: the table is given a filter that matches nothing (Shelve) | Shelve on the Alarm Status table shelves the selected alarm for the chosen time, on the gateway |
 | Notifications: the routing table looks for alarms in a provider that is not the demo's | the routing table lists each active alarm of the site with the roster it goes to |
+| Overview: Priority only selects Whole row | the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table |
+| Escalation: the Critical and High escalation targets are swapped | opens from /people with the five priorities and who each notifies, and closes |
+| Sidebar keyboard: Space does not activate a link | each of the nine links takes keyboard focus and opens its screen on Enter, and on Space |
+| Sidebar keyboard: every key activates a link | other keys do not navigate |
+| Journal: the table is given every area of both sites | each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly |
+| Journal: the 30 days button selects 24 hours | each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly |
+| Admin: journal analytics count each bundle of a live alarm twice (parity, settled) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
+| Roster edits: the reader finds no roster | x removes a person from a roster and + adds one, on the gateway |
+| Probe: wipe does not look for other projects | wipe refuses, and nothing the demo has is deleted |
+| Probe: the resource does not require a login | it answers nobody without the administrator login |
+| Probe: write accepts any provider | it writes only the demo's own providers |
+| Stand-in packager: an untracked file under project/ is shipped | the stand-in packager ships exactly the files git tracks under project/ |
+| import-project.js: a credentials file without the gateway shadows the environment login | a credentials file with no entry for the gateway does not shadow the environment login |
 | Setup: a demo user's password is not redrawn when it has a run of four (`roster/code.py`, run under CPython) | test_a_draw_with_four_in_a_row_is_redrawn, test_the_password_has_no_run_of_four_whatever_is_drawn |
 
-83 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+96 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
