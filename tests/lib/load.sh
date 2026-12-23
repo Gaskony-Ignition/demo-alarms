@@ -27,10 +27,18 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+cleanup() { rm -rf "${tmpd:-}" ${ws:+"$(dirname "$ws")"}; }   # the probe zip's folder and the scratch build, on success or failure
+trap cleanup EXIT
 creds() { printf 'g.url=%s\ng.user=%s\ng.password=%s\n' "$URL" "$USER_" "$IGN_ADMIN_PASSWORD"; }
-import() {  # import <zip> <name>
+import() {  # import <zip> <name>: one attempt; tools/import-project.js fails unless the project is then listed
   IGNITION_TOOLKIT=unused node "$HERE/tools/import-project.js" --gateway g --creds <(creds) \
     --zip "$1" --name "$2" --overwrite
+}
+# A dropped import is rare and fails loudly; one more attempt is made and logged, a second failure ends the load.
+import_checked() {
+  import "$1" "$2" && return 0
+  echo "load.sh: the import of $2 failed; trying once more" >&2
+  import "$1" "$2"
 }
 
 # A gateway that has never been logged into shows the Quick Start modal over everything.
@@ -41,18 +49,16 @@ if [ "$DEMO" = 1 ]; then
     ws=$("$HERE/tests/lib/build.sh")
     ZIP="$ws/dist/Alarm_Demo.zip"
   fi
-  import "$ZIP" "${DEMO_PROJECT:-AlarmDemo}"
+  import_checked "$ZIP" "${DEMO_PROJECT:-AlarmDemo}"
 fi
 if [ "$PROBE" = 1 ]; then
-  pz=$(mktemp -d)/AlarmDemoProbe.zip
+  tmpd=$(mktemp -d)
+  pz="$tmpd/AlarmDemoProbe.zip"
   (cd "$HERE/tests/probe" && zip -qr "$pz" .)
-  probe_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' -u "$USER_:$IGN_ADMIN_PASSWORD" "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ]; }
-  # The import page says "listed" a moment before the WebDev resource answers, and an import made straight after
-  # another project's is sometimes dropped: wait for HTTP 200, import once more if it never comes, then fail.
-  for attempt in 1 2; do
-    import "$pz" AlarmDemoProbe
-    for _ in $(seq 1 20); do probe_up && break 2; sleep 3; done
-  done
-  probe_up || { echo "load.sh: the probe did not come up after two imports" >&2; exit 1; }
-  rm -rf "$(dirname "$pz")"
+  # curl reads the login from a config on a pipe: a -u argument would show the password in the process list
+  probe_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' -K <(printf 'user = "%s:%s"\n' "$USER_" "$IGN_ADMIN_PASSWORD") "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ]; }
+  import_checked "$pz" AlarmDemoProbe
+  # the project is listed a moment before its WebDev resource answers
+  for _ in $(seq 1 40); do probe_up && break; sleep 3; done
+  probe_up || { echo "load.sh: the probe did not come up" >&2; exit 1; }
 fi

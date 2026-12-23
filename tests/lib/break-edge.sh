@@ -35,4 +35,5 @@ e "Edge: a tag path in the views names a tag that is not in the tree" 'live_bind
 e "Edge: package.sh makes no Edge zip" 'pkg_zip "$edge" "${PKG_NAME}_Edge"' 'true'
 e "Stand-in packager: an untracked file under project/ is shipped" CREATE 'stray' project/zz-untracked.txt
 e "import-project.js: a credentials file without the gateway shadows the environment login" '(!user || !pass) && process.env.IGN_ADMIN_PASSWORD' '!CREDS && process.env.IGN_ADMIN_PASSWORD' tools/import-project.js tests/tools.spec.js
+e "import-project.js: the project is typed under another name (the dialog closes, the exact name is not listed)" "pressSequentially(PROJECT, { delay: 25 })" "pressSequentially(PROJECT + 'X', { delay: 25 })" tools/import-project.js tests/import.spec.js
 exit $rc

@@ -119,9 +119,17 @@ const { chromium } = loadPlaywright();
       await pg.waitForTimeout(1000);
     }
     if (code === 0) {
-      await pg.waitForTimeout(2000);
-      const listed = await pg.locator(`text=${PROJECT}`).count();
-      console.log(`import: ${path.basename(ZIP)} -> ${PROJECT} on ${NAME} (${url}); listed=${listed > 0}`);
+      // The dialog closing is not the import finishing: a dropped or refused import closes it too. The project has to
+      // be in the Projects list under exactly this name (a substring match let AlarmDemoProbe stand in for AlarmDemo).
+      // When --overwrite replaces a project that was already listed, the list cannot tell a new import from an old
+      // project, so only an import of a NEW name is proven by it.
+      let listed = false;
+      for (let i = 0; i < 30 && !listed; i++) {
+        listed = (await pg.getByText(PROJECT, { exact: true }).count()) > 0;
+        if (!listed) await pg.waitForTimeout(1000);
+      }
+      console.log(`import: ${path.basename(ZIP)} -> ${PROJECT} on ${NAME} (${url}); listed=${listed}`);
+      if (!listed) { code = 1; console.error(`import: the dialog closed but "${PROJECT}" is not in the Projects list: the import did not happen`); }
     } else {
       const shot = `/tmp/import-stuck-${PROJECT}.png`;
       await pg.screenshot({ path: shot });

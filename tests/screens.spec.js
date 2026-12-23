@@ -14,6 +14,47 @@ const url = () => new URL(page.url()).pathname.replace(`/data/perspective/client
 const headerTitle = async () => (await page.locator('[data-component-path="C.0:0:0"]').innerText()).split('\n')[0].trim();
 const pick = async (dropdown, text) => { await dropdown.click(); await page.getByText(text, { exact: typeof text === 'string' }).last().click(); };
 
+// ---- colours: what a painted row or chip is, not only that it is painted ----------------------------------------------
+// Any CSS colour (rgba, color-mix, var()) as the [r, g, b, a] the browser draws, resolved inside the page so the
+// theme's variables are the session's own.
+const paint = (css) => page.evaluate((c) => {
+  const d = document.createElement('div');
+  d.style.background = c;
+  (document.querySelector('.psc-ad-page') || document.body).appendChild(d);
+  const v = getComputedStyle(d).backgroundColor;
+  d.remove();
+  const cv = document.createElement('canvas').getContext('2d');
+  cv.fillStyle = v; cv.fillRect(0, 0, 1, 1);
+  return [...cv.getImageData(0, 0, 1, 1).data];
+}, css);
+const drawn = (el) => el.evaluate((e) => {
+  const cv = document.createElement('canvas').getContext('2d');
+  cv.fillStyle = getComputedStyle(e).backgroundColor; cv.fillRect(0, 0, 1, 1);
+  return [...cv.getImageData(0, 0, 1, 1).data];
+});
+const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
+// The Alarm Status table takes its row tints from AlarmDemo.alarms._TINT_UNACKED (rowStyles); read them from the source.
+const TINT = (() => {
+  const src = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../project/ignition/script-python/AlarmDemo/alarms/code.py'), 'utf8');
+  const block = src.match(/_TINT_UNACKED = \{([^}]*)\}/)[1];
+  return Object.fromEntries([...block.matchAll(/"(\w+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+})();
+// One Critical and one High alarm, unacknowledged and held active: the residual is pulled under compliance and a pump
+// is faulted, and both are written again every second because the plant moves them back.
+const raiseCritAndHigh = async () => {
+  const w = () => g.writeTags({ 'Chemical/ChlorineResidual': 0.1, 'Distribution/HighLiftPump01/Fault': true }).catch(() => {});
+  await g.quietPlant();
+  await w();
+  const keep = setInterval(w, 1000);
+  try {
+    await g.until('a Critical and a High alarm, unacknowledged and active', async () => {
+      const a = (await g.openAlarms()).filter((x) => g.isActive(x) && g.isUnacked(x));
+      return a.some((x) => x.priority === 'Critical') && a.some((x) => x.priority === 'High');
+    }, { within: 30000, every: 500 });
+  } catch (e) { clearInterval(keep); throw e; }
+  return () => clearInterval(keep);
+};
+
 before(async () => { L = await g.launch(); await g.ensureSetUp(L); });
 after(async () => { if (page) await page.context().close().catch(() => {}); await L.close(); });
 
@@ -79,6 +120,22 @@ describe('sidebar keyboard', () => {
       }
     }
     assert.equal(i, 18);
+  });
+
+  test('the rail toggle is a keyboard control: Enter shrinks the sidebar, Space brings it back', async () => {
+    await reopen('/');
+    const nav = page.locator('[data-component-path="L[0].0"]');
+    const width = async () => Math.round((await nav.boundingBox()).width);
+    // the brand row (name and ☰) is the control: it is in the tab order and takes the keys
+    const toggle = page.locator('[data-component-path="L[0].0:0:0"]');
+    await toggle.focus();
+    assert.equal(await toggle.evaluate((e) => e === document.activeElement), true, 'the toggle can take focus');
+    assert.equal(await width(), 230);
+    await page.keyboard.press('Enter');
+    await g.until('the rail after Enter', async () => (await width()) < 80, { within: 10000, every: 200 });
+    await toggle.focus();
+    await page.keyboard.press(' ');
+    await g.until('the full sidebar after Space', async () => (await width()) === 230, { within: 10000, every: 200 });
   });
 
   test('other keys do not navigate', async () => {
@@ -161,28 +218,33 @@ describe('Journal and Analytics windows', () => {
 
 describe('priority colour', () => {
   test('Whole row and Priority only recolour the Alarm Status table and hold on the Journal', async () => {
-    await g.quietPlant();
-    await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
-    await g.until('an active alarm', async () => (await g.openAlarms()).some(g.isActive), { within: 20000, every: 500 });
-    await reopen('/status');
-    const table = page.locator('[data-component="ia.display.alarmstatustable"]');
-    const activeRow = table.locator('.psc-ad-alm-row', { hasText: 'Motor Fault' }).first();
-    await activeRow.waitFor();
-    // background of each of the row's cells, in each mode
-    const fills = () => activeRow.evaluate((e) => ({ row: getComputedStyle(e).backgroundColor, cells: [...e.children].map((c) => getComputedStyle(c).backgroundColor) }));
-    const clear = 'rgba(0, 0, 0, 0)';
-    await button('Whole row').click();
-    await g.until('rows mode', async () => /ad-colour-rows/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
-    const rowsFills = await fills();
-    await button('Priority only').click();
-    await g.until('cells mode', async () => /ad-colour-cells/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
-    const cellsFills = await fills();
-    // Whole row paints every cell of the row; Priority only paints the priority cell alone
-    assert.notEqual(rowsFills.row, clear, 'whole row paints the row');
-    assert.equal(rowsFills.cells.filter((f) => f !== clear).length, 0);
-    assert.equal(cellsFills.row, clear, 'priority only leaves the row bare');
-    assert.equal(cellsFills.cells.filter((f) => f !== clear).length, 1, `priority only paints one cell: ${cellsFills.cells}`);
-    assert.match(await button('Priority only').getAttribute('class'), /ad-btn-active/);
+    const stop = await raiseCritAndHigh();
+    try {
+      await reopen('/status');
+      const table = page.locator('[data-component="ia.display.alarmstatustable"]');
+      const rowOf = (prio) => table.locator(`.psc-ad-alm-row.psc-ad-alm-${prio}:not(.psc-ad-alm-cleared)`).first();
+      await rowOf('critical').waitFor();
+      await rowOf('high').waitFor();
+      const clear = [0, 0, 0, 0];
+      await button('Whole row').click();
+      await g.until('rows mode', async () => /ad-colour-rows/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
+      // Whole row: the row itself carries the priority's tint from the code (Critical and High differ), every cell bare
+      const critRow = await drawn(rowOf('critical'));
+      const highRow = await drawn(rowOf('high'));
+      assert.ok(near(critRow, await paint(TINT.critical)), `Critical row ${critRow} is ${TINT.critical}`);
+      assert.ok(near(highRow, await paint(TINT.high)), `High row ${highRow} is ${TINT.high}`);
+      assert.ok(!near(critRow, highRow), 'Critical and High are different colours');
+      assert.deepEqual(await rowOf('critical').evaluate((e) => [...e.children].filter((c) => getComputedStyle(c).backgroundColor !== 'rgba(0, 0, 0, 0)').length), 0);
+      await button('Priority only').click();
+      await g.until('cells mode', async () => /ad-colour-cells/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
+      // Priority only: the row is bare and the priority cell is the stylesheet's tint of --crit-base / --high-base
+      assert.ok(near(await drawn(rowOf('critical')), clear), 'the row is bare');
+      const cell = (prio) => rowOf(prio).locator('[data-column-id="priority"]').first();
+      assert.ok(near(await drawn(cell('critical')), await paint('color-mix(in srgb, var(--crit-base) 30%, var(--card))')), 'Critical cell is --crit-base at 30%');
+      assert.ok(near(await drawn(cell('high')), await paint('color-mix(in srgb, var(--high-base) 18%, var(--card))')), 'High cell is --high-base at 18%');
+      assert.ok(!near(await drawn(cell('critical')), await drawn(cell('high'))));
+      assert.match(await button('Priority only').getAttribute('class'), /ad-btn-active/);
+    } finally { stop(); }
     // the choice is the session's: the Journal opens in the same mode
     await page.locator('[data-component-path="L[0].0:1"]').getByText('Journal', { exact: true }).click();
     await g.until('the journal in cells mode', async () => /ad-btn-active/.test(await button('Priority only').getAttribute('class')), { within: 10000, every: 200 });
@@ -196,27 +258,33 @@ describe('priority colour on the Overview', () => {
   after(async () => { await g.quietPlant(); });
 
   test('the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table', async () => {
-    await g.quietPlant();
-    await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
-    await g.until('an active pump alarm', async () => (await g.openAlarms()).some((a) => g.isActive(a) && /Motor Fault/.test(a.source)), { within: 20000, every: 500 });
-    await reopen('/');
-    const table = page.locator('[data-component="ia.display.table"].psc-ad-table');
-    const row = table.locator('.tr.ia_table__body__row', { hasText: 'Motor Fault' }).first();
-    await row.waitFor();
-    const fills = () => row.evaluate((e) => ({ row: getComputedStyle(e).backgroundColor, cells: [...e.children].map((c) => getComputedStyle(c).backgroundColor) }));
-    const clear = 'rgba(0, 0, 0, 0)';
-    await button('Whole row').click();
-    await g.until('rows mode', async () => /colour-rows/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
-    const rowsFills = await fills();
-    await button('Priority only').click();
-    await g.until('cells mode', async () => /colour-cells/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
-    const cellsFills = await fills();
-    assert.ok(rowsFills.row !== clear || rowsFills.cells.filter((f) => f !== clear).length >= 4, `whole row paints the row: ${JSON.stringify(rowsFills)}`);
-    assert.equal(cellsFills.row, clear, 'priority only leaves the row bare');
-    // here the priority column is a chip inside its cell, so no cell is painted and the chip carries the colour
-    assert.equal(cellsFills.cells.filter((f) => f !== clear).length, 0, `priority only paints no cell: ${cellsFills.cells}`);
-    assert.equal(await row.evaluate((e) => [...e.querySelectorAll('*')].filter((c) => getComputedStyle(c).backgroundColor !== 'rgba(0, 0, 0, 0)').length > 0), true, 'the priority chip is coloured');
-    assert.match(await button('Priority only').getAttribute('class'), /ad-btn-active/);
+    const stop = await raiseCritAndHigh();
+    try {
+      await reopen('/');
+      const table = page.locator('[data-component="ia.display.table"].psc-ad-table');
+      const rowOf = (prio) => table.locator('.tr.ia_table__body__row', { has: page.locator(`.psc-ad-p-${prio}`) }).first();
+      await rowOf('critical').waitFor();
+      await rowOf('high').waitFor();
+      const clear = [0, 0, 0, 0];
+      await button('Whole row').click();
+      await g.until('rows mode', async () => /colour-rows/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
+      // Whole row: every cell of a Critical row is --crit-base at 30% over the card, of a High row --high-base at 26%
+      const cells = (prio) => rowOf(prio).locator('.ia_table__cell');
+      const critWant = await paint('color-mix(in srgb, var(--crit-base) 30%, var(--card))');
+      const highWant = await paint('color-mix(in srgb, var(--high-base) 26%, var(--card))');
+      for (const c of await cells('critical').elementHandles()) assert.ok(near(await c.evaluate((e) => { const cv = document.createElement('canvas').getContext('2d'); cv.fillStyle = getComputedStyle(e).backgroundColor; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; }), critWant), 'Critical row cell');
+      for (const c of await cells('high').elementHandles()) assert.ok(near(await c.evaluate((e) => { const cv = document.createElement('canvas').getContext('2d'); cv.fillStyle = getComputedStyle(e).backgroundColor; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; }), highWant), 'High row cell');
+      assert.ok(!near(critWant, highWant));
+      await button('Priority only').click();
+      await g.until('cells mode', async () => /colour-cells/.test(await table.getAttribute('class')), { within: 10000, every: 200 });
+      // Priority only: no cell is painted; the priority chip is the stylesheet's --crit-wash / --high-wash
+      for (const prio of ['critical', 'high']) {
+        for (const c of await cells(prio).elementHandles()) assert.ok(near(await c.evaluate((e) => { const cv = document.createElement('canvas').getContext('2d'); cv.fillStyle = getComputedStyle(e).backgroundColor; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; }), clear), `${prio} cells are bare`);
+      }
+      assert.ok(near(await drawn(rowOf('critical').locator('.psc-ad-chip-critical').first()), await paint('var(--crit-wash)')), 'Critical chip is --crit-wash');
+      assert.ok(near(await drawn(rowOf('high').locator('.psc-ad-chip-high').first()), await paint('var(--high-wash)')), 'High chip is --high-wash');
+      assert.match(await button('Priority only').getAttribute('class'), /ad-btn-active/);
+    } finally { stop(); }
     // the same session property drives the Alarm Status table
     await page.locator('[data-component-path="L[0].0:1"]').getByText('Alarm Status', { exact: true }).click();
     await g.until('the Status table in cells mode', async () => /ad-colour-cells/.test(await page.locator('[data-component="ia.display.alarmstatustable"]').getAttribute('class')), { within: 10000, every: 200 });

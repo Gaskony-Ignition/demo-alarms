@@ -132,6 +132,26 @@ describe('Demo Control: pick a scenario', () => {
     assert.ok((await g.tagValue('Chemical/ChlorineResidual')).value < 0.5);
   });
 
+  // Each of the other six scenarios raises its own alarm; the deadlines are what they measured on a plant at rest
+  // (1 s, 1 s, 1 s, 1 s, 9 s, 38 s, 76 s) with room for the simulation's randomness.
+  const EFFECTS = [
+    ['Water', 'Chattering nuisance alarm', /HighLiftPump03\/Fault.*Motor Fault/, 20000],
+    ['Water', 'Filter B blinding', /FilterB\/DiffPressure/, 150000],
+    ['Manufacturing', 'Chiller failure', /Utilities\/Chiller\/Fault/, 20000],
+    ['Manufacturing', 'Instrument air loss', /AirCompressor\/Fault/, 20000],
+    ['Manufacturing', 'Low CO2', /Filling\/CO2Pressure/, 120000],
+    ['Manufacturing', 'Batch over temperature', /Mixing\/BatchTemperature/, 40000],
+  ];
+  for (const [siteName, title, re, within] of EFFECTS) {
+    test(`${title}: its own alarm goes active`, async () => {
+      await reopen('/demo');
+      await g.quietPlant();
+      await site(siteName);
+      await button(title).click();
+      await g.until(`the ${title} alarm`, async () => (await g.openAlarms()).some((a) => g.isActive(a) && re.test(a.source)), { within, every: 1000 });
+    });
+  }
+
   test('the Demo Control page fits 1366x640 without scrolling', async () => {
     await reopen('/demo');
     assert.deepEqual(await g.layoutProblems(page), []);

@@ -11,6 +11,7 @@ def doGet(request, session):
 	    ?cmd=delroster&name=                 test set-up: delete a demo roster
 	    ?cmd=makedb&name=Test...             test set-up: make a second SQLite connection
 	    ?cmd=settingsfile                    the demo's alarm-demo-settings.json
+	    ?cmd=projects                        project names on the gateway
 	    ?cmd=shelved                         shelved alarm paths
 	    ?cmd=unshelveall                     test set-up: unshelve the demo's alarms
 	    ?cmd=scan                            project scan: pick up files changed on disk
@@ -176,6 +177,9 @@ def doGet(request, session):
 			f = File('data/alarm-demo-settings.json')
 			text = unicode(open(f.getAbsolutePath()).read()) if f.exists() else None
 			return {'json': {'ok': True, 'exists': f.exists(), 'config': system.util.jsonDecode(text) if text else None}}
+
+		if cmd == 'projects':
+			return {'json': {'ok': True, 'projects': sorted([unicode(x) for x in system.project.getProjectNames()])}}
 
 		if cmd == 'shelved':
 			return {'json': {'ok': True, 'paths': sorted(shelvedPaths())}}

@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --spec) spec="$2"; shift ;; --cmd) cmd="$2"; shift ;; --name) name="$2"; shift ;; --glob) glob=1 ;;
   *) echo "break.sh: unknown $1" >&2; exit 2 ;; esac; shift; done
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-scan() { curl -s -u "${IGN_ADMIN_USER:-admin}:${IGN_ADMIN_PASSWORD:?set IGN_ADMIN_PASSWORD}" "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 10; }
+scan() { curl -s -K <(printf 'user = "%s:%s"\n' "${IGN_ADMIN_USER:-admin}" "${IGN_ADMIN_PASSWORD:?set IGN_ADMIN_PASSWORD}") "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 10; }
 snap() { rm -rf "$W/$1"; docker cp "$CONTAINER:$DIR" "$W/$1" >/dev/null; }
 run() { (cd "$HERE" && if [ -n "$cmd" ]; then bash -c "$cmd" 2>&1; else node --test ${name:+--test-name-pattern="$name"} "$spec" 2>&1; fi); }
 
@@ -54,6 +54,6 @@ scan
 snap after
 if diff -r "$W/before" "$W/after" -x '*.broken' >/dev/null; then same=identical; else same=DIFFERENT; fi
 out2=$(run); rc2=$?
-fails=$(echo "$out1" | grep -E '^\s*not ok' | head -3 | sed 's/^ *//' | paste -sd'|')
+fails=$(echo "$out1" | grep -E '^\s*not ok|^FAIL' | head -3 | sed 's/^ *//' | paste -sd'|')
 echo "BREAK-CHECK [$label] broken: test $([ $rc1 -ne 0 ] && echo FAILED || echo PASSED-UNEXPECTEDLY) ($fails) | restored: gateway copy $same | rerun: $([ $rc2 -eq 0 ] && echo passed || echo FAILED)"
 [ $rc1 -ne 0 ] && [ "$same" = identical ] && [ $rc2 -eq 0 ]
