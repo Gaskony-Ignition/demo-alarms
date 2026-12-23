@@ -4,6 +4,8 @@ Same names and shapes as AlarmDemo.alarms, but read from the journal profile
 through system.alarm.queryJournal. AlarmDemo.edition decides which runs.
 """
 
+import math
+
 LOG = system.util.getLogger("AlarmDemo.journalq")
 
 ACTIVE, CLEARED, ACKED = "active", "cleared", "acked"
@@ -83,6 +85,13 @@ def _ackDelays(events):
 		if t0 is not None and e["ts"] > t0:
 			out.append(e["ts"] - t0)
 	return out
+
+
+def _sqlRound(x, places):
+	"""Round half up on the decimal digits, as SQLite's ROUND does; Python's round() takes the binary value and
+	disagrees on a figure like 67.55 (67.5 against SQLite's 67.6), which is what made the two analytics differ."""
+	scale = 10.0 ** places
+	return math.floor(x * scale + 0.5) / scale
 
 
 def _bucketKey(ts, unit):
@@ -185,7 +194,7 @@ def dailyAckTime(days=30, site="Water", area=""):
 			counts[k] = counts.get(k, 0) + 1
 		out = []
 		for k in sorted(sums.keys()):
-			minutes = round((sums[k] / float(counts[k])) / 60000.0, 1)
+			minutes = _sqlRound((sums[k] / float(counts[k])) / 60000.0, 1)
 			out.append([system.date.parse(k, AlarmDemo.alarms.BUCKET_FORMAT),
 						minutes])
 		return system.dataset.toDataSet(["bucket", "minutes"], out)
