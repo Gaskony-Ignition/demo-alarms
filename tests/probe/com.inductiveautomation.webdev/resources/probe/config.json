@@ -1,0 +1,67 @@
+{
+  "resource-type": "python-resource",
+  "doGet": {
+    "enabled": true,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doPost": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doPut": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doDelete": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doHead": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doOptions": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doTrace": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  },
+  "doPatch": {
+    "enabled": false,
+    "max-retry-attempts": 3,
+    "require-auth": true,
+    "require-https": false,
+    "required-roles": "Administrator",
+    "user-source": "default"
+  }
+}

@@ -16,6 +16,9 @@ def doGet(request, session):
 	    ?cmd=createdb[&name=]       make the demo's SQLite connection
 	    ?cmd=analytics[&site=&hours=&days=]
 	                                every number on the Analytics screen
+	    ?cmd=parity[&site=&hours=&days=&area=&end=&detail=1]
+	                                SQL and journal analytics compared over
+	                                one frozen window
 	    ?cmd=rosters                rosters, people and who is on duty
 	    ?cmd=backfill&days=30       regenerate the journal history
 	    ?cmd=summary                what is actually in the journal, by
@@ -69,6 +72,9 @@ def doGet(request, session):
 		if cmd == 'persistence':
 			out = {}
 			for path in params.get('paths', '').split(','):
+				# a path that is not a tag has no configuration, and used to read as "<unset>" - the provider default
+				if not system.tag.exists('[AlarmDemo]' + path):
+					raise ValueError('no such tag: ' + path)
 				cfg = system.tag.getConfiguration('[AlarmDemo]' + path, False)[0]
 				out[path] = unicode(cfg['valuePersistence']) if 'valuePersistence' in cfg.keys() else u'<unset>'
 			return {'json': {'ok': True, 'persistence': out}}
@@ -96,7 +102,7 @@ def doGet(request, session):
 			from java.util import Date
 			end = Date()
 			start = Date(end.getTime() - 8 * 3600000)
-			name = params.get('name', 'AlarmDemo')
+			name = params.get('name', AlarmDemo.edition.journalName())
 			evts = system.alarm.queryJournal(
 				journalName=name, startDate=start, endDate=end)
 			rows = []
@@ -167,8 +173,13 @@ def doGet(request, session):
 			site = params.get('site', 'Water')
 			hours = int(params.get('hours', 24))
 			days = int(params.get('days', 30))
+			# &end=<epoch ms> ends every window there, for a caller that
+			# needs two runs over the same alarms; the default is now.
+			# &detail=1 returns both answers in every row, matched or not.
 			return {'json': AlarmDemo.journalq.parity(hours, days, site,
-			                                          params.get('area', ''))}
+			                                          params.get('area', ''),
+			                                          params.get('end', None),
+			                                          params.get('detail') == '1')}
 
 		if cmd == 'createdb':
 			# Make the demo's SQLite connection. Takes a name and nothing

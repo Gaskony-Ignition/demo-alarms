@@ -31,8 +31,7 @@ const fs = require('fs');
 const path = require('path');
 
 function loadPlaywright() {
-  const b = process.env.IGNITION_TOOLKIT;
-  if (!b) throw new Error('IGNITION_TOOLKIT is not set: point it at the ignition-claude-toolkit checkout');
+  const b = process.env.IGNITION_TOOLKIT || '';
   const candidates = [null,
     path.join(b, 'plugins/ignition/skills/verify-view/tool/node_modules/playwright'),
     path.join(b, 'plugins/ignition/skills/scan/tool/node_modules/playwright')];
@@ -54,6 +53,10 @@ const PROJECT = arg('name') || 'AlarmDemo';
 const OVERWRITE = has('overwrite');
 const STEP = parseInt(process.env.TIMEOUT_MS || '20000', 10);
 
+// Where the gateway and the login come from, strongest first: --url; the credentials file's entries for --gateway
+// (IGNITION_SCAN_CREDS and friends, or --creds); the environment (GATEWAY_URL, IGN_ADMIN_USER, IGN_ADMIN_PASSWORD),
+// which is how tests/lib/load.sh and the suite commands in docs/TESTING.md call this. A credentials file that has no
+// entry for the gateway name does not shadow the environment.
 let url = arg('url'), user, pass;
 if (CREDS && fs.existsSync(CREDS) && NAME) {
   const kv = {};
@@ -65,7 +68,10 @@ if (CREDS && fs.existsSync(CREDS) && NAME) {
   user = kv[`${NAME}.user`];
   pass = kv[`${NAME}.password`];
 }
-if (!url || !user || !pass) { console.error(`import: no url/credentials for "${NAME}" in ${CREDS}`); process.exit(2); }
+if ((!user || !pass) && process.env.IGN_ADMIN_PASSWORD) { user = process.env.IGN_ADMIN_USER || 'admin'; pass = process.env.IGN_ADMIN_PASSWORD; }
+if (!url && process.env.IGN_ADMIN_PASSWORD) url = process.env.GATEWAY_URL || 'http://localhost:8088';
+if (!url || !user || !pass) { console.error(`import: no url/credentials for "${NAME}" in ${CREDS || 'the credentials file'} or the environment`); process.exit(2); }
+if (has('dry-run')) { console.log(`import: would use ${url.replace(/\/+$/, '')} as ${user}`); process.exit(0); }
 if (!fs.existsSync(ZIP)) { console.error(`import: no such zip: ${ZIP}`); process.exit(2); }
 url = url.replace(/\/+$/, '');
 
@@ -76,7 +82,7 @@ const { chromium } = loadPlaywright();
   const pg = await (await browser.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
   let code = 1;
   try {
-    await pg.goto(`${url}/web/home`, { waitUntil: 'networkidle', timeout: 30000 });
+    await pg.goto(`${url}/web/home`, { waitUntil: 'load', timeout: 30000 });
 
     // Login is TWO pages: username, Enter, then the password field appears.
     await pg.click('text=Log In', { timeout: STEP });
@@ -113,9 +119,17 @@ const { chromium } = loadPlaywright();
       await pg.waitForTimeout(1000);
     }
     if (code === 0) {
-      await pg.waitForTimeout(2000);
-      const listed = await pg.locator(`text=${PROJECT}`).count();
-      console.log(`import: ${path.basename(ZIP)} -> ${PROJECT} on ${NAME} (${url}); listed=${listed > 0}`);
+      // The dialog closing is not the import finishing: a dropped or refused import closes it too. The project has to
+      // be in the Projects list under exactly this name (a substring match let AlarmDemoProbe stand in for AlarmDemo).
+      // When --overwrite replaces a project that was already listed, the list cannot tell a new import from an old
+      // project, so only an import of a NEW name is proven by it.
+      let listed = false;
+      for (let i = 0; i < 30 && !listed; i++) {
+        listed = (await pg.getByText(PROJECT, { exact: true }).count()) > 0;
+        if (!listed) await pg.waitForTimeout(1000);
+      }
+      console.log(`import: ${path.basename(ZIP)} -> ${PROJECT} on ${NAME} (${url}); listed=${listed}`);
+      if (!listed) { code = 1; console.error(`import: the dialog closed but "${PROJECT}" is not in the Projects list: the import did not happen`); }
     } else {
       const shot = `/tmp/import-stuck-${PROJECT}.png`;
       await pg.screenshot({ path: shot });

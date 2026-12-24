@@ -4,6 +4,8 @@ Same names and shapes as AlarmDemo.alarms, but read from the journal profile
 through system.alarm.queryJournal. AlarmDemo.edition decides which runs.
 """
 
+import math
+
 LOG = system.util.getLogger("AlarmDemo.journalq")
 
 ACTIVE, CLEARED, ACKED = "active", "cleared", "acked"
@@ -28,12 +30,15 @@ def _events(hours, site, area):
 	# One event per transition; which bundle (active, cleared, ack) is set says which.
 	# On Edge the event's own timestamp is None, so ts comes from the bundle (epoch ms).
 	# Area is filtered here with _areaOf, so it matches the SQL prefix test.
-	end = system.date.now()
+	end = AlarmDemo.alarms._now()
 	start = system.date.addHours(end, -int(hours))
 	wanted = set([area] if area else AlarmDemo.alarms.siteAreas(site))
 	provider = AlarmDemo.alarms.PROVIDER
 
 	out = []
+	# Each journal event of a live alarm repeats the bundles of the earlier ones (the cleared event carries the ack).
+	# Count each bundle once per alarm, as the SQL path does, or the acknowledged share passes 100%.
+	seen = set()
 	for e in system.alarm.queryJournal(
 			journalName=AlarmDemo.edition.journalName(),
 			source=[u"prov:%s:*" % provider],
@@ -45,8 +50,9 @@ def _events(hours, site, area):
 		for kind, bundle in ((ACTIVE, e.getActiveData()),
 							 (CLEARED, e.getClearedData()),
 							 (ACKED, e.getAckData())):
-			if bundle is None:
+			if bundle is None or (unicode(e.getId()), kind) in seen:
 				continue
+			seen.add((unicode(e.getId()), kind))
 			label = unicode(e.getDisplayPathOrSource())
 			out.append({"kind": kind,
 						"ts": long(bundle.getTimestamp()),
@@ -79,6 +85,13 @@ def _ackDelays(events):
 		if t0 is not None and e["ts"] > t0:
 			out.append(e["ts"] - t0)
 	return out
+
+
+def _sqlRound(x, places):
+	"""Round half up on the decimal digits, as SQLite's ROUND does; Python's round() takes the binary value and
+	disagrees on a figure like 67.55 (67.5 against SQLite's 67.6), which is what made the two analytics differ."""
+	scale = 10.0 ** places
+	return math.floor(x * scale + 0.5) / scale
 
 
 def _bucketKey(ts, unit):
@@ -129,7 +142,7 @@ def rateByHour(hours=24, site="Water", area=""):
 
 	def go():
 		acts = _activations(_events(hours, site, area))
-		end = system.date.now()
+		end = AlarmDemo.alarms._now()
 		first = system.date.addHours(end, -int(hours))
 		return AlarmDemo.alarms._zeroFilled(
 			_counted(acts, "hour"),
@@ -146,7 +159,7 @@ def dailyLoad(days=30, site="Water", area=""):
 	def go():
 		acts = _activations(_events(int(days) * 24, site, area))
 		lastComplete = system.date.addDays(
-			system.date.midnight(system.date.now()), -1)
+			system.date.midnight(AlarmDemo.alarms._now()), -1)
 		first = system.date.addDays(lastComplete, -(int(days) - 1))
 		return AlarmDemo.alarms._zeroFilled(_counted(acts, "day"), first,
 											lastComplete, "day",
@@ -162,7 +175,7 @@ def dailyAckTime(days=30, site="Water", area=""):
 	def go():
 		events = _events(int(days) * 24, site, area)
 		cutoff = long(system.date.toMillis(
-			system.date.midnight(system.date.now())))
+			system.date.midnight(AlarmDemo.alarms._now())))
 		activeAt = {}
 		for e in _activations(events):
 			prev = activeAt.get(e["id"])
@@ -181,7 +194,7 @@ def dailyAckTime(days=30, site="Water", area=""):
 			counts[k] = counts.get(k, 0) + 1
 		out = []
 		for k in sorted(sums.keys()):
-			minutes = round((sums[k] / float(counts[k])) / 60000.0, 1)
+			minutes = _sqlRound((sums[k] / float(counts[k])) / 60000.0, 1)
 			out.append([system.date.parse(k, AlarmDemo.alarms.BUCKET_FORMAT),
 						minutes])
 		return system.dataset.toDataSet(["bucket", "minutes"], out)
@@ -282,11 +295,14 @@ def _comparable(value):
 	return value
 
 
-def parity(hours=24, days=30, site="Water", area=""):
+def parity(hours=24, days=30, site="Water", area="", end=None, detail=False):
 	"""Run every analytic through SQL and the journal and compare the answers.
 
-	Returns {ok, comparable, results}; the two answers are included only where they differ.
-	Without a database there is nothing to compare, so comparable is False.
+	Every window ends at `end` (epoch ms; default the moment parity starts), frozen for the whole comparison, so an
+	alarm the plant raises between the SQL read and the journal read is outside both. Returns {ok, comparable,
+	window, results}; the two answers are included only where they differ, or in every row as `answers` when
+	`detail` is true. Without a database there is nothing to compare, so comparable is False.
+	The freeze covers acknowledgements too: an acknowledgement after `end` is outside both answers.
 	"""
 	if not AlarmDemo.edition.hasDatabase():
 		return {"ok": True, "comparable": False,
@@ -312,18 +328,27 @@ def parity(hours=24, days=30, site="Water", area=""):
 		 lambda: kpis(hours, site, area)),
 	]
 
+	at = system.date.fromMillis(long(end)) if end else system.date.now()
 	results, allOk = [], True
-	for name, sqlFn, jFn in cases:
-		left = _comparable(sqlFn())
-		right = _comparable(jFn())
-		match = left == right
-		allOk = allOk and match
-		row = {"name": name, "match": match}
-		if not match:
-			row["sql"] = unicode(left)[:800]
-			row["journal"] = unicode(right)[:800]
-		results.append(row)
+	clock = AlarmDemo.alarms._clock
+	clock.at = at
+	try:
+		for name, sqlFn, jFn in cases:
+			left = _comparable(sqlFn())
+			right = _comparable(jFn())
+			match = left == right
+			allOk = allOk and match
+			row = {"name": name, "match": match}
+			if not match:
+				row["sql"] = unicode(left)[:800]
+				row["journal"] = unicode(right)[:800]
+			if detail:
+				row["answers"] = {"sql": left, "journal": right}
+			results.append(row)
+	finally:
+		clock.at = None
 
 	return {"ok": allOk, "comparable": True, "window":
-			{"hours": hours, "days": days, "site": site, "area": area},
+			{"hours": hours, "days": days, "site": site, "area": area,
+			 "end": long(system.date.toMillis(at))},
 			"results": results}

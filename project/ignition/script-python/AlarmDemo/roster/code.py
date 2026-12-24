@@ -4,7 +4,7 @@ Users, schedules and on-call rosters are read back from Ignition, not kept here.
 setup() writes the schedules and rosters (gateway config resources) onto the gateway.
 """
 
-import os
+import re
 import traceback
 
 USER_SOURCE = "default"
@@ -74,89 +74,42 @@ def _person(username):
 			"email": "", "phone": ""}
 
 
-def _configDir():
-	"""The gateway's config resource root, resolved from the working directory."""
-	from java.io import File
-	return File("data/config/resources/core/ignition").getAbsolutePath()
+def _putResource(typeId, name, config, description):
+	"""Create the gateway config resource, or replace it if it exists."""
+	# system.config registers the resource before it returns. Writing the files and asking for a scan does not:
+	# the scan runs after the script has, so a read straight back (Setup's re-check) saw the resource missing.
+	existing = _resource(typeId, name)
+	if existing is None:
+		system.config.create(moduleId="ignition", typeId=typeId, name=name, config=config,
+							 description=description, actor="AlarmDemo.roster")
+	else:
+		system.config.replace(moduleId="ignition", typeId=typeId, name=name, config=config,
+							  signature=existing.getSignature(), actor="AlarmDemo.roster")
 
 
-def _write(path, text):
-	"""Write a config-resource file so a scan can never see it half-written."""
-	from java.io import File
-	# open(path, "w") truncates at once, and a scan that reads a half-written
-	# resource.json skips that resource for good; a rename is atomic.
-	staged = File(path + ".tmp")
-	f = open(staged.getAbsolutePath(), "w")
+def _resource(typeId, name):
+	"""The config resource, or None."""
+	from java.lang import Throwable as JThrowable
 	try:
-		f.write(text)
-	finally:
-		f.close()
-	target = File(path)
-	if not staged.renameTo(target):
-		if target.exists() and not target.delete():
-			raise IOError("could not replace %s" % path)
-		if not staged.renameTo(target):
-			raise IOError("could not rename %s.tmp into place" % path)
-
-
-def _writeResource(kind, name, config, description):
-	"""Write one gateway config resource and return its directory."""
-	# lastModificationSignature is left out on purpose: a stale one makes the
-	# scan skip the resource silently.
-	from java.util import UUID
-	d = os.path.join(_configDir(), kind, name)
-	if not os.path.exists(d):
-		os.makedirs(d)
-	_write(os.path.join(d, "config.json"), system.util.jsonEncode(config))
-	meta = {
-		"scope": "A",
-		"description": description,
-		"version": 1,
-		"restricted": False,
-		"overridable": True,
-		"files": ["config.json"],
-		"attributes": {
-			"uuid": str(UUID.randomUUID()),
-			"enabled": True,
-			"lastModification": {
-				"actor": "AlarmDemo",
-				"timestamp": system.date.format(
-					system.date.now(), "yyyy-MM-dd'T'HH:mm:ss'Z'"),
-			},
-		},
-	}
-	# resource.json goes last: a scan that sees it finds the directory complete.
-	_write(os.path.join(d, "resource.json"), system.util.jsonEncode(meta))
-	return d
-
-
-def _rescan():
-	"""Ask the gateway to pick up config resources written above."""
-	# Not system.project.requestScan: that is the project scan, not the config scan.
-	from com.inductiveautomation.ignition.gateway import IgnitionGateway
-	IgnitionGateway.get().getConfigurationManager().requestScan()
-	return True
+		return system.config.getResource(moduleId="ignition", typeId=typeId, name=name)
+	except (JThrowable, Exception):
+		return None
 
 
 def _writeRoster(name, usernames, description=""):
-	_writeResource("roster-config", name,
-				   {"users": [{"profile": USER_SOURCE, "userId": u}
-							  for u in usernames]},
-				   description or "Alarm demo on-call roster")
-	return _rescan()
+	_putResource("roster-config", name,
+				 {"users": [{"profile": USER_SOURCE, "userId": u} for u in usernames]},
+				 description or "Alarm demo on-call roster")
+	return True
 
 
 def _readRoster(name):
-	"""Members of a roster, read from the resource file."""
-	# system.alarm.getRosters() returns empty user lists on 8.3.8, so read the file.
-	path = os.path.join(_configDir(), "roster-config", name, "config.json")
-	if not os.path.exists(path):
+	"""Members of a roster, read through system.config, the API the writes go through."""
+	# system.alarm.getRosters() returns empty user lists on 8.3.8, so read the resource itself.
+	res = _resource("roster-config", name)
+	if res is None:
 		return []
-	f = open(path)
-	try:
-		cfg = system.util.jsonDecode(f.read()) or {}
-	finally:
-		f.close()
+	cfg = system.util.jsonDecode(system.util.jsonEncode(res.getConfig())) or {}
 	return [str(u.get("userId")) for u in (cfg.get("users") or [])
 			if u.get("userId")]
 
@@ -170,7 +123,7 @@ def ensureSchedules():
 		for name, desc, times in SCHEDULES:
 			if name in have:
 				continue
-			_writeResource("schedule", name, {
+			_putResource("schedule", name, {
 				"profile": {"type": "basic schedule"},
 				"settings": {
 					"observeHolidays": False,
@@ -192,8 +145,6 @@ def ensureSchedules():
 				},
 			}, desc)
 			made.append(name)
-		if made:
-			_rescan()
 		return made
 
 	return _safe(go, [])
@@ -222,9 +173,13 @@ def _addPerson(username, fullname, email, phone, schedule):
 	user = system.user.getNewUser(USER_SOURCE, username)
 	user.set("firstname", fullname.split(" ")[0])
 	user.set("lastname", " ".join(fullname.split(" ")[1:]))
-	# An internal user source rejects a user with no password. The value is
-	# random and never logged: these users are not accounts anyone signs in with.
-	user.set("password", str(UUID.randomUUID()))
+	# An internal user source rejects a user with no password; this one is random and never logged.
+	# The default policy also refuses four of one character in a row (a UUID has one in about 140),
+	# so redraw: one Setup in twenty came back a person short.
+	password = str(UUID.randomUUID())
+	while re.search(r"(.)\1{3}", password):
+		password = str(UUID.randomUUID())
+	user.set("password", password)
 	user.set("schedule", schedule)
 	# A gateway without SMS Notification throws on an "sms" contact, so add each type separately.
 	for kind, value in (("email", email), ("sms", phone)):
@@ -279,12 +234,9 @@ def ensureRosters(force=False):
 		for name, desc, members in ROSTERS:
 			if name in have and not force:
 				continue
-			_writeResource("roster-config", name,
-						   {"users": [{"profile": USER_SOURCE, "userId": u}
-									  for u in members]}, desc)
+			_putResource("roster-config", name,
+						 {"users": [{"profile": USER_SOURCE, "userId": u} for u in members]}, desc)
 			made.append(name)
-		if made:
-			_rescan()
 		return made
 
 	return _safe(go, [])
@@ -515,7 +467,7 @@ def routing(site="Water"):
 		mine = set(AlarmDemo.alarms.siteAreas(site))
 		rows = []
 		for e in system.alarm.queryStatus(
-				state=["ActiveUnacked", "ActiveAcked"], provider=["AlarmDemo"]):
+				state=["ActiveUnacked", "ActiveAcked"], provider=[AlarmDemo.alarms.PROVIDER]):
 			if AlarmDemo.alarms._area(e) not in mine:
 				continue
 			pri = AlarmDemo.alarms._priorityName(e)

@@ -25,8 +25,9 @@ const fs = require('fs');
 const path = require('path');
 
 function loadPlaywright() {
+  try { return require('playwright'); } catch (e) { /* not installed where node looks: try the toolkit */ }
   const tk = process.env.IGNITION_TOOLKIT;
-  if (!tk) throw new Error('IGNITION_TOOLKIT is not set: point it at the ignition-claude-toolkit checkout');
+  if (!tk) throw new Error('playwright is not resolvable and IGNITION_TOOLKIT is not set: point it at the ignition-claude-toolkit checkout');
   const roots = [
     path.join(tk, 'plugins/ignition/skills/verify-view/tool/node_modules'),
     path.join(__dirname, '..', 'node_modules'),
@@ -72,7 +73,7 @@ const NAV_STATES = [
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 640 } });
   const findings = [];
 
   for (const state of NAV_STATES) {

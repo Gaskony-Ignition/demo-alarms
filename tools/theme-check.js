@@ -55,14 +55,13 @@
 const path = require('path');
 
 function loadPlaywright() {
-  const b = process.env.IGNITION_TOOLKIT;
-  if (!b) throw new Error('IGNITION_TOOLKIT is not set: point it at the ignition-claude-toolkit checkout');
+  const b = process.env.IGNITION_TOOLKIT || '';
   const tries = [null, path.join(b, 'plugins/ignition/skills/verify-view/tool/node_modules/playwright')];
   for (const t of tries) { try { return t ? require(t) : require('playwright'); } catch (e) {} }
   console.error('theme-check: playwright not found'); process.exit(2);
 }
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv[i + 1] : d; };
-const GATEWAY = (arg('gateway', process.env.GATEWAY) || '').replace(/\/+$/, '');
+const GATEWAY = (arg('gateway', process.env.GATEWAY_URL || process.env.GATEWAY) || '').replace(/\/+$/, '');
 const PROJECT = arg('project', 'AlarmDemo');
 if (!GATEWAY) { console.error('theme-check: --gateway http://host:8088'); process.exit(2); }
 

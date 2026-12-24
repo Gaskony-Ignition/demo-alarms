@@ -3,6 +3,8 @@
 None of it raises, and every query is scoped to one site, never both plants added together.
 """
 
+import threading
+
 # Build number; package.sh --release stamps it and restores "dev". build_views.py reads this line.
 VERSION = "dev"
 
@@ -54,6 +56,18 @@ def _safe(fn, default):
 		return default
 
 
+# The analytics' end of window. parity() freezes it for its own thread, so the SQL and the journal answers it
+# compares are over the same window even while the plant raises alarms between the two reads; every other caller,
+# the PlantSim timer included, gets the gateway clock.
+_clock = threading.local()
+
+
+def _now():
+	"""The end of every analytics window: the time parity() froze on this thread, or now."""
+	at = getattr(_clock, "at", None)
+	return at if at is not None else system.date.now()
+
+
 def siteAreas(site):
 	"""Areas belonging to a site; every area when the site is unknown."""
 	return SITES.get(site, {}).get("areas", AREAS)
@@ -80,7 +94,7 @@ def _millis(when):
 def _scope(hours, site, area, alias="a"):
 	"""Return (whereSql, args) for the time window plus the site/area restriction."""
 	# The area LIKE prefixes also scope the query to this provider's rows.
-	end = system.date.now()
+	end = _now()
 	start = system.date.addHours(end, -int(hours))
 	args = [_millis(start), _millis(end)]
 	areas = [area] if area else siteAreas(site)
@@ -100,9 +114,12 @@ def _bucket(expr, unit):
 
 BUCKET_FORMAT = "yyyy-MM-dd HH:mm:ss"
 
-# Activation-to-acknowledgement gap in milliseconds, and the test that the ack came after.
+# Activation-to-acknowledgement gap in milliseconds, and the test that the ack came after the activation and before
+# the window's end (bound to _millis(_now()) as the last argument): the journal path reads events only up to the end,
+# so an alarm acknowledged after it is unacknowledged in both answers.
 _ACK_MILLIS = "(CAST(k.eventtime AS INTEGER) - CAST(a.eventtime AS INTEGER))"
-_ACK_AFTER = "CAST(k.eventtime AS INTEGER) > CAST(a.eventtime AS INTEGER)"
+_ACK_AFTER = ("CAST(k.eventtime AS INTEGER) > CAST(a.eventtime AS INTEGER) "
+			  "AND CAST(k.eventtime AS INTEGER) < ?")
 
 
 def _truncHour(when):
@@ -410,7 +427,7 @@ def sqlRateByHour(hours=24, site="Water", area=""):
 			% (_bucket("a.eventtime", "hour"), TABLE, where),
 			args, db(),
 		)
-		end = system.date.now()
+		end = _now()
 		first = system.date.addHours(end, -int(hours))
 		return _zeroFilled(rows, _truncHour(first), _truncHour(end), "hour",
 						   ["bucket", "occurrences"])
@@ -441,7 +458,7 @@ def sqlDailyLoad(days=30, site="Water", area=""):
 		# and would plot as a cliff at the right-hand edge that reads like the
 		# plant went quiet, when all it means is that the day is not over.
 		lastComplete = system.date.addDays(system.date.midnight(
-			system.date.now()), -1)
+			_now()), -1)
 		first = system.date.addDays(lastComplete, -(int(days) - 1))
 		return _zeroFilled(rows, first, lastComplete, "day",
 						   ["bucket", "alarms"])
@@ -474,7 +491,7 @@ def sqlDailyAckTime(days=30, site="Water", area=""):
 			"GROUP BY 1 ORDER BY 1"
 			% (_bucket("a.eventtime", "day"), _ACK_MILLIS, TABLE, TABLE,
 			   where, _ACK_AFTER),
-			args + [_millis(system.date.midnight(system.date.now()))], db(),
+			args + [_millis(_now()), _millis(system.date.midnight(_now()))], db(),
 		)
 		# bucket is text from the GROUP BY; the chart wants a Date.
 		out = []
@@ -503,11 +520,12 @@ def sqlTopUnacked(hours=24, site="Water", area="", rows=10):
 			"SELECT COALESCE(NULLIF(a.displaypath,''), a.source) AS \"Alarm\", "
 			"COUNT(*) AS \"Never acked\" FROM %s a "
 			"WHERE a.eventtype = 0 AND %s AND NOT EXISTS ("
-			"  SELECT 1 FROM %s k WHERE k.eventid = a.eventid AND k.eventtype = 2) "
+			"  SELECT 1 FROM %s k WHERE k.eventid = a.eventid AND k.eventtype = 2"
+			"    AND CAST(k.eventtime AS INTEGER) < ?) "
 			# Same name tiebreaker as sqlParetoRows.
 			"GROUP BY 1 ORDER BY 2 DESC, 1 ASC LIMIT %d"
 			% (TABLE, where, TABLE, int(rows)),
-			args, db(),
+			args + [_millis(_now())], db(),
 		)
 
 	return _safe(go, system.dataset.toDataSet(["Alarm", "Never acked"], []))
@@ -582,13 +600,14 @@ def sqlKpis(hours=24, site="Water", area=""):
 				 "  AND k.eventtype = 2 "
 				 "WHERE a.eventtype = 0 AND %s AND %s"
 				 % (_ACK_MILLIS, TABLE, TABLE, where, _ACK_AFTER))
+		ackArgs = args + [_millis(_now())]
 		acked = int(system.db.runPrepQuery(
-			"SELECT COUNT(*) AS n FROM (%s) d" % inner, args, db())[0]["n"] or 0)
+			"SELECT COUNT(*) AS n FROM (%s) d" % inner, ackArgs, db())[0]["n"] or 0)
 		med = 0
 		if acked:
 			med = (system.db.runPrepQuery(
 				"SELECT ms FROM (%s) d ORDER BY ms LIMIT 1 OFFSET %d"
-				% (inner, (acked - 1) // 2), args, db())[0]["ms"] or 0) / 1000.0
+				% (inner, (acked - 1) // 2), ackArgs, db())[0]["ms"] or 0) / 1000.0
 
 		return {
 			"total": total,

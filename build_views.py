@@ -1060,7 +1060,7 @@ def v_nav():
         item = flex("Nav" + re.sub(r"\W", "", text), row,
             gap=11, align="center",
             classes="ad-nav-item",
-            position=fixed("38px"),
+            position=fixed("36px"),
             binds=binds)
         item["events"] = on_nav(target)
         # Tab reaches the row; Enter/Space navigate directly (keyboard_nav) -
@@ -2786,7 +2786,7 @@ def v_people():
         # each one has to state its own floor and let the page take the strain.
         c = card("PeopleCard", "People and shifts", people_body,
                  {"grow": 0, "shrink": 1, "basis": "auto"}, sub)
-        c["props"]["style"]["minHeight"] = "300px"
+        c["props"]["style"]["minHeight"] = "299px"
         return c
 
     root = flex("root", [
