@@ -199,6 +199,13 @@ describe('read-only commands', () => {
     assert.equal(kp.sql.total, water, `SQL total ${kp.sql.total}, table before the end ${water}: the second fault is outside it`);
     assert.equal(kp.journal.total, water, `journal total ${kp.journal.total}, table before the end ${water}`);
     assert.ok(kp.sql.unackedPct > 0, `the first fault is unacknowledged at the end (unackedPct ${kp.sql.unackedPct})`);
+    // and the first fault itself is in the never-acknowledged list: its acknowledgement came after the end
+    const firstFault = 'Distribution / High Lift Pump 1 / Motor Fault';   // A's Display Path (tags/build_tags.py)
+    const top = r.results.find((x) => x.name === 'topUnacked').answers;
+    for (const side of ['sql', 'journal']) {
+      const own = top[side].find(([name]) => name === firstFault);
+      assert.ok(own && own[1] >= 1, `${side} topUnacked has the first fault's row: ${JSON.stringify(top[side])}`);
+    }
     await g.quietPlant();
   });
 });
