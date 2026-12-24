@@ -163,6 +163,44 @@ describe('read-only commands', () => {
     const k = (await g.admin('analytics', { site: 'Water', hours: '1' })).kpis;
     assert.ok(k.total >= 2 && k.unackedPct >= 0 && k.unackedPct <= 100, JSON.stringify(k));
   });
+
+  test('parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers', async () => {
+    // Before the end: one pump fault, active and unacknowledged. After it: that fault acknowledged and another pump
+    // faulted. Frozen at the end, both answers must count the first fault unacknowledged and leave the second out.
+    const A = 'Distribution/HighLiftPump01/Fault', B = 'Intake/RawWaterPump02/Fault';
+    const has = (src, path) => src.includes(`/tag:${path.replace(/\/Fault$/, '')}/`) && /Motor Fault/.test(src);
+    await g.quietPlant();
+    const t0 = Date.now() - 120000;
+    await g.writeTags({ [A]: true });
+    const events = async () => (await g.probe('sql', { q: 'events', since: String(t0) })).rows.map(([source, type, at]) => ({ source, type, at }));
+    await g.until('the first fault activated in the journal table', async () => (await events()).some((e) => e.type === 0 && has(e.source, A)), { within: 30000, every: 500 });
+    const end = (await g.admin('parity', { site: 'Water', hours: '1' })).window.end;
+    assert.ok((await events()).some((e) => e.type === 0 && has(e.source, A) && e.at < end), 'the first fault was raised before the end');
+    await g.probe('ackall');
+    await g.writeTags({ [B]: true });
+    await g.until('the acknowledgement after the end and the second fault in the journal table', async () => {
+      const ev = await events();
+      return ev.some((e) => e.type === 2 && has(e.source, A) && e.at >= end) && ev.some((e) => e.type === 0 && has(e.source, B) && e.at >= end);
+    }, { within: 30000, every: 500 });
+    let last = -1;
+    await g.until('the journal table before the end time to stop changing', async () => {
+      const n = (await g.probe('sql', { q: 'countbetween', since: String(t0), until: String(end) })).rows[0][0];
+      const same = n === last;
+      last = n;
+      return same;
+    }, { within: 30000, every: 1000 });
+    const r = await g.admin('parity', { site: 'Water', hours: '1', end: String(end), detail: '1' });
+    assert.equal(r.window.end, end);
+    assert.deepEqual(r.results.filter((x) => !x.match).map((x) => ({ name: x.name, sql: x.sql, journal: x.journal })), [], 'SQL and journal agree over the frozen window');
+    // the expected total is the Water activations the table holds in the hour before the end, read with plain SQL
+    const water = (await g.probe('sql', { q: 'events', since: String(end - 3600000) })).rows
+      .filter(([source, type, at]) => type === 0 && at < end && g.WATER.some((a) => source.includes(`/tag:${a}/`))).length;
+    const kp = r.results.find((x) => x.name === 'kpis').answers;
+    assert.equal(kp.sql.total, water, `SQL total ${kp.sql.total}, table before the end ${water}: the second fault is outside it`);
+    assert.equal(kp.journal.total, water, `journal total ${kp.journal.total}, table before the end ${water}`);
+    assert.ok(kp.sql.unackedPct > 0, `the first fault is unacknowledged at the end (unackedPct ${kp.sql.unackedPct})`);
+    await g.quietPlant();
+  });
 });
 
 describe('commands that change the plant', () => {

@@ -16,6 +16,9 @@ def doGet(request, session):
 	    ?cmd=createdb[&name=]       make the demo's SQLite connection
 	    ?cmd=analytics[&site=&hours=&days=]
 	                                every number on the Analytics screen
+	    ?cmd=parity[&site=&hours=&days=&area=&end=&detail=1]
+	                                SQL and journal analytics compared over
+	                                one frozen window
 	    ?cmd=rosters                rosters, people and who is on duty
 	    ?cmd=backfill&days=30       regenerate the journal history
 	    ?cmd=summary                what is actually in the journal, by
@@ -172,9 +175,11 @@ def doGet(request, session):
 			days = int(params.get('days', 30))
 			# &end=<epoch ms> ends every window there, for a caller that
 			# needs two runs over the same alarms; the default is now.
+			# &detail=1 returns both answers in every row, matched or not.
 			return {'json': AlarmDemo.journalq.parity(hours, days, site,
 			                                          params.get('area', ''),
-			                                          params.get('end', None))}
+			                                          params.get('end', None),
+			                                          params.get('detail') == '1')}
 
 		if cmd == 'createdb':
 			# Make the demo's SQLite connection. Takes a name and nothing

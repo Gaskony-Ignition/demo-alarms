@@ -295,13 +295,14 @@ def _comparable(value):
 	return value
 
 
-def parity(hours=24, days=30, site="Water", area="", end=None):
+def parity(hours=24, days=30, site="Water", area="", end=None, detail=False):
 	"""Run every analytic through SQL and the journal and compare the answers.
 
 	Every window ends at `end` (epoch ms; default the moment parity starts), frozen for the whole comparison, so an
 	alarm the plant raises between the SQL read and the journal read is outside both. Returns {ok, comparable,
-	window, results}; the two answers are included only where they differ. Without a database there is nothing to
-	compare, so comparable is False.
+	window, results}; the two answers are included only where they differ, or in every row as `answers` when
+	`detail` is true. Without a database there is nothing to compare, so comparable is False.
+	The freeze covers acknowledgements too: an acknowledgement after `end` is outside both answers.
 	"""
 	if not AlarmDemo.edition.hasDatabase():
 		return {"ok": True, "comparable": False,
@@ -341,6 +342,8 @@ def parity(hours=24, days=30, site="Water", area="", end=None):
 			if not match:
 				row["sql"] = unicode(left)[:800]
 				row["journal"] = unicode(right)[:800]
+			if detail:
+				row["answers"] = {"sql": left, "journal": right}
 			results.append(row)
 	finally:
 		clock.at = None

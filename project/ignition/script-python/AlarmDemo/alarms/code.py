@@ -114,9 +114,12 @@ def _bucket(expr, unit):
 
 BUCKET_FORMAT = "yyyy-MM-dd HH:mm:ss"
 
-# Activation-to-acknowledgement gap in milliseconds, and the test that the ack came after.
+# Activation-to-acknowledgement gap in milliseconds, and the test that the ack came after the activation and before
+# the window's end (bound to _millis(_now()) as the last argument): the journal path reads events only up to the end,
+# so an alarm acknowledged after it is unacknowledged in both answers.
 _ACK_MILLIS = "(CAST(k.eventtime AS INTEGER) - CAST(a.eventtime AS INTEGER))"
-_ACK_AFTER = "CAST(k.eventtime AS INTEGER) > CAST(a.eventtime AS INTEGER)"
+_ACK_AFTER = ("CAST(k.eventtime AS INTEGER) > CAST(a.eventtime AS INTEGER) "
+			  "AND CAST(k.eventtime AS INTEGER) < ?")
 
 
 def _truncHour(when):
@@ -488,7 +491,7 @@ def sqlDailyAckTime(days=30, site="Water", area=""):
 			"GROUP BY 1 ORDER BY 1"
 			% (_bucket("a.eventtime", "day"), _ACK_MILLIS, TABLE, TABLE,
 			   where, _ACK_AFTER),
-			args + [_millis(system.date.midnight(_now()))], db(),
+			args + [_millis(_now()), _millis(system.date.midnight(_now()))], db(),
 		)
 		# bucket is text from the GROUP BY; the chart wants a Date.
 		out = []
@@ -517,11 +520,12 @@ def sqlTopUnacked(hours=24, site="Water", area="", rows=10):
 			"SELECT COALESCE(NULLIF(a.displaypath,''), a.source) AS \"Alarm\", "
 			"COUNT(*) AS \"Never acked\" FROM %s a "
 			"WHERE a.eventtype = 0 AND %s AND NOT EXISTS ("
-			"  SELECT 1 FROM %s k WHERE k.eventid = a.eventid AND k.eventtype = 2) "
+			"  SELECT 1 FROM %s k WHERE k.eventid = a.eventid AND k.eventtype = 2"
+			"    AND CAST(k.eventtime AS INTEGER) < ?) "
 			# Same name tiebreaker as sqlParetoRows.
 			"GROUP BY 1 ORDER BY 2 DESC, 1 ASC LIMIT %d"
 			% (TABLE, where, TABLE, int(rows)),
-			args, db(),
+			args + [_millis(_now())], db(),
 		)
 
 	return _safe(go, system.dataset.toDataSet(["Alarm", "Never acked"], []))
@@ -596,13 +600,14 @@ def sqlKpis(hours=24, site="Water", area=""):
 				 "  AND k.eventtype = 2 "
 				 "WHERE a.eventtype = 0 AND %s AND %s"
 				 % (_ACK_MILLIS, TABLE, TABLE, where, _ACK_AFTER))
+		ackArgs = args + [_millis(_now())]
 		acked = int(system.db.runPrepQuery(
-			"SELECT COUNT(*) AS n FROM (%s) d" % inner, args, db())[0]["n"] or 0)
+			"SELECT COUNT(*) AS n FROM (%s) d" % inner, ackArgs, db())[0]["n"] or 0)
 		med = 0
 		if acked:
 			med = (system.db.runPrepQuery(
 				"SELECT ms FROM (%s) d ORDER BY ms LIMIT 1 OFFSET %d"
-				% (inner, (acked - 1) // 2), args, db())[0]["ms"] or 0) / 1000.0
+				% (inner, (acked - 1) // 2), ackArgs, db())[0]["ms"] or 0) / 1000.0
 
 		return {
 			"total": total,

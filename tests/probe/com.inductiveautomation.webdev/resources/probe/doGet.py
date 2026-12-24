@@ -62,6 +62,7 @@ def doGet(request, session):
 		'countbetween': "SELECT COUNT(*) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND CAST(eventtime AS INTEGER) >= ? AND CAST(eventtime AS INTEGER) < ?",
 		'bytype': "SELECT eventtype, COUNT(*) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND CAST(eventtime AS INTEGER) >= ? GROUP BY eventtype ORDER BY eventtype",
 		'acks': "SELECT source, eventtype FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND eventtype = 2 AND CAST(eventtime AS INTEGER) >= ? ORDER BY CAST(eventtime AS INTEGER)",
+		'events': "SELECT source, eventtype, CAST(eventtime AS INTEGER) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND CAST(eventtime AS INTEGER) >= ? ORDER BY CAST(eventtime AS INTEGER)",
 		'days': "SELECT COUNT(DISTINCT strftime('%Y-%m-%d', CAST(eventtime AS INTEGER)/1000, 'unixepoch')) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%'",
 		'span': "SELECT MIN(CAST(eventtime AS INTEGER)), MAX(CAST(eventtime AS INTEGER)) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%'",
 		'dbfile': "PRAGMA database_list",
