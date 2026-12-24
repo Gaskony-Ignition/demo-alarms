@@ -436,3 +436,74 @@ Break-checks: 96 listed in `docs/TESTING.md`, none unproven; the round-3 ones ar
 - `import` in the pass ran without the probe re-import step; the probe is imported by `load.sh`, tested only through the
   other suites.
 - The stand-in packager still is not the real library.
+
+# Round 4
+
+Head of `cloud/gas-562` at the end of this round: `095e98f`.
+**Uncovered rows in the inventory: 0.** Every action, screen, Setup button, the headless admin commands and the Edge
+install have a test; the Designer-style steps are covered by editing project files on the gateway and scanning (Surface
+"Files and scan"). The Edge build is checked through a real `IGNITION_EDITION=edge` stock-image gateway; what cannot be
+checked is unchanged (no licensed Edge hardware, no real Edge panel client).
+**READY FOR RIG GATE: no.** Reason: the final three-in-a-row pass was not repeated on the rebased head for every suite (see
+Results), and two tests are still intermittent (listed under Not fixed). Everything else is pushed and green on the runs
+given below.
+
+## The six items
+
+1. `tools/import-project.js` now waits (up to 30 s) for the project row with the exact name, logs `listed=true|false` and
+   exits 1 if it is not listed. A longer name already listed cannot stand in (tested). `load.sh` checks the demo import
+   too, retries once (logged), and imports the probe again if it is listed but silent. A corrupt zip leaves the dialog
+   open, which was already exit 1, so that alone cannot prove the new check; the proof is the break "project typed under
+   another name" (dialog closes, exact name absent) which fails `tests/import.spec.js`. Limit: an overwrite of an
+   already-listed project cannot be proven by the list.
+2. Colour tests assert which colour: Critical and High row fills equal the stylesheet/code tints and differ from each
+   other; the priority-only cells equal 30 % / 18 % mixes; Overview chips equal the wash variables. Break-checked
+   (swapped tint, 10 % cell, Overview 10 %, chip wash swapped).
+3. Nav rail toggle by keyboard: Enter shuts it (width under 80), Space opens it (230). Break-checked (handler ignores keys).
+4. `load.sh` and `break.sh` pass credentials to curl with `-K` and process substitution; no `-u`, nothing on a command line.
+5. The six remaining scenario buttons each have an effect assertion (their own alarm goes active within a stated time).
+   Break-checked one by one (effect removed).
+6. `docs/TESTING.md`: the two empty break cells are filled, the load.sh scratch directory is removed by a trap.
+
+## Results
+
+- Full pass of every suite, three runs each, before the last fixes: unit 20/20 x3, setup 14/14 x3, admin 19/19 x3, edge 8/8 x3,
+  tools 6/6 x3, import-check 3/3 x3, probe 4/4 x3, edge-gateway 7/7 x3, verify-setup x3, verify-setup-edge x3, writes x3,
+  theme x3, layout x3, import x3, unload and unload-edge pass. In that pass plant failed once (run 1 of 3) and screens failed
+  twice (runs 1 and 3 of 3); both were then fixed (below).
+- After the fixes: screens 22/22 x3, plant 18/18 x3 (and a loop of 8 of the Acknowledge tests alone, 8/8), layout x3, the two
+  Acknowledge break-checks fail as expected, restore identically and pass again. Unit and admin (19/19) re-run once on the
+  rebased head. Import 3/3 x3 after the connection fix.
+- Not repeated 3x on the final rebased head: setup, edge, tools, import-check, probe, edge-gateway, verify-setup(s), writes,
+  theme, import. Reason: the time given to close the round. The code they cover did not change after their passing runs
+  except for the reviewer's script changes pulled in at the rebase (alarms, journalq, roster), which the admin suite and the
+  unit tests covered once.
+- Lint gate: `lint-gate: pass - 0 new, 0 baseline, 2 excepted, 0 warnings`.
+- Break-checks listed in `docs/TESTING.md`: 111, none unproven.
+
+## Bugs found and fixed
+
+- **Nav rail scrolled by 2 px when Ignition's trial strip is shown** (the root view is then 628 px high, the nine rail rows
+  need 382 px, the rail had 380). Found by the theme test intermittently. Fix: rail rows 38 px to 36 px in `build_views.py`
+  and the view. Limit: the strip appears only on trial gateways and not always, so the original failure cannot be forced;
+  the existing screens/layout checks at 1366x640 stay green with the fix (screens 22/22 x3, layout x3).
+- **Test client reused dead sockets** after a long wait (`fetch failed` in import-check). The client now sends
+  `Connection: close`.
+- **Acknowledge-all test** asked for no unacknowledged alarm at all, which new plant alarms can break; it now asks that the
+  alarms that were waiting are acknowledged (break-checked twice).
+- **Acknowledge on the status table**: a row selection is dropped when the table rebuilds on a new alarm (the plant's own
+  filter backwash alarms). The test now waits for the alarm set to hold still for 4 s and for the button to enable before
+  clicking (a wait, not a retry).
+
+## Not fixed / limits
+
+- Plant "Low CO2: its own alarm goes active" timed out once at 120 s in one of the five plant runs of a long session
+  (it normally takes about 40 s). Not reproduced in the three final plant runs; cause not found (the CO2 drift depends on
+  where the plant is when the scenario starts). I did not widen the timeout. Recommended: make the scenario set the starting
+  CO2 pressure (a write through the probe before pressing the button is not allowed by the rules, so the product should
+  start the scenario from a defined value in `AlarmDemo.demo`).
+- Theme picker: the failure seen several times in long runs was traced to the trial strip above; if it recurs, the new page
+  diagnostics in the failure message show the heights.
+- The 2-hour trial lapse (HTTP 402) makes long unattended runs fail in confusing ways; every harness run resets it first
+  (`tools/reset-trial.js`).
+- The stand-in packager is still not the external library.
