@@ -177,7 +177,7 @@ def _addPerson(username, fullname, email, phone, schedule):
 	# The default policy also refuses four of one character in a row (a UUID has one in about 140),
 	# so redraw: one Setup in twenty came back a person short.
 	password = str(UUID.randomUUID())
-	while re.search(r"(.)\1\1", password):
+	while re.search(r"(.)\1{3}", password):
 		password = str(UUID.randomUUID())
 	user.set("password", password)
 	user.set("schedule", schedule)

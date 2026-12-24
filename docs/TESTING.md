@@ -23,7 +23,7 @@ same way. A test never asserts a value it set itself.
 | Open Setup at laptop size: rows, buttons and scroll bars measured and asserted | Setup screen | `tools/verify-setup.js` (exits 1 unless exactly the expected rows are on screen, none clipped, the buttons are where they should be and nothing scrolls) | verify-setup |
 | Open Setup on an Edge gateway: the database rows and buttons are absent | Setup screen on Edge | `tools/verify-setup.js` with `EXPECT_EDITION=edge` (same assertions, Edge's expected rows); also `tests/edge-gateway.spec.js` "the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered" | verify-setup-edge |
 | Setup: WebDev module missing or not running | Setup screen, row | `tests/test_setup_webdev.py` | unit |
-| Setup: every demo user gets a password the default user source accepts | Setup, People | `tests/test_roster_password.py` "test_a_draw_with_four_in_a_row_is_redrawn" and "test_the_password_has_no_run_of_four_whatever_is_drawn" | unit |
+| Setup: every demo user gets a password the default user source accepts | Setup, People | `tests/test_roster_password.py` "test_a_draw_with_four_in_a_row_is_redrawn", "test_the_password_has_no_run_of_four_whatever_is_drawn" and "test_a_run_of_three_is_kept" | unit |
 | Setup: create the tag provider | Setup screen, Create | `tests/setup.spec.js` "Create on Tag provider makes the provider with the reference store off"; the config body is also checked by `tests/test_provider_tuning.py` | setup |
 | Setup: write the plant tags | Setup screen, Create | `tests/setup.spec.js` "Create on Plant tags writes 122 tags and 76 alarms into the provider"; the definitions are also checked by `tests/test_provider_tuning.py` | setup |
 | Setup: create the database connection | Setup screen, Create | `tests/setup.spec.js` "Create on Database connection makes the SQLite connection" | setup |
@@ -55,7 +55,7 @@ same way. A test never asserts a value it set itself.
 | Acknowledge alarms: acknowledge one from the table | Alarm Status table, Acknowledge | `tests/plant.spec.js` "Acknowledge on the Alarm Status table acknowledges only the selected alarm" | plant |
 | Priority colour: Whole row and Priority only on Alarm Status and Journal | Alarm Status and Journal switch | `tests/screens.spec.js` "Whole row and Priority only recolour the Alarm Status table and hold on the Journal" | screens |
 | Priority colour: Whole row and Priority only on the Overview (its own switch) | Overview switch | `tests/screens.spec.js` "the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table" | screens |
-| Journal: choose the window (8 hours to 30 days) | Journal screen, window buttons | `tests/screens.spec.js` "each Journal window button changes the table to that window, for the selected site" | screens |
+| Journal: choose the window (8 hours to 30 days) | Journal screen, window buttons | `tests/screens.spec.js` "each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly" | screens |
 | Analytics: choose the window (8 hours to 30 days) | Analytics screen, window buttons | `tests/screens.spec.js` "each Analytics window button recounts the activations over that window, for the selected site" | screens |
 | Analytics: choose an Area | Analytics, Area selector | `tests/screens.spec.js` "the Area selector on Analytics recounts the activations for that area alone" | screens |
 | Alarm Metrics: read the area cards for the selected site | Alarm Metrics screen | `tests/screens.spec.js` "Alarm Metrics: each area card counts the active and unacknowledged alarms and the priorities, for the selected site" | screens |
@@ -68,7 +68,7 @@ same way. A test never asserts a value it set itself.
 | Admin endpoint: `check` | `/admin?cmd=check` | `tests/admin.spec.js` "check reports every item and changes nothing" | admin |
 | Admin endpoint: `setup` (and `force`) | `/admin?cmd=setup` | `tests/admin.spec.js` "setup creates what is missing and is safe to run twice; force puts edited rosters back" | admin |
 | Admin endpoint: `fix` | `/admin?cmd=fix&name=` | `tests/admin.spec.js` "fix creates one item, in dependency order, and each is what the gateway then holds" and "fix refuses an item that cannot be created and one that does not exist" | admin |
-| Admin endpoint: `persistence` | `/admin?cmd=persistence` | `tests/admin.spec.js` "persistence reports each tag its own valuePersistence, <unset> for the provider default" | admin |
+| Admin endpoint: `persistence` | `/admin?cmd=persistence` | `tests/admin.spec.js` "persistence reports each tag its own valuePersistence, <unset> for the provider default" (a path that is not a tag fails the command, `no such tag`) | admin |
 | Admin endpoint: `db` and `createdb` | `/admin?cmd=db`, `?cmd=createdb` | `tests/admin.spec.js` "db reads the connection the demo uses and sets it; check follows" and "createdb refuses a name that exists and makes a new SQLite connection under another" | admin |
 | Admin endpoint: `scenario`, `reset`, `ackall` | `/admin?cmd=scenario`, `?cmd=reset`, `?cmd=ackall` | `tests/admin.spec.js` "scenario selects a scenario on its own site; an unknown name selects None", "reset clears the scenarios and the injected faults", "ackall acknowledges every unacknowledged alarm, says exactly how many, and leaves none" | admin |
 | Admin endpoint: `backfill` and `summary` | `/admin?cmd=backfill`, `?cmd=summary` | `tests/admin.spec.js` "backfill rewrites the demo history: the rows it reports are the rows in the table, over the days asked" and "summary counts the demo rows by priority and event type, and the counts add up to the table" | admin |
@@ -133,7 +133,7 @@ Run order: `import` (or `tests/lib/load.sh`, which builds with `package.sh` and 
 ```bash
 export IGN_ADMIN_PASSWORD=$(openssl rand -hex 12)
 docker run -d --name ign-test -p 8088:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
-  -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
+  -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=standard inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 docker run -d --name ign-edge -p 8089:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
   -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=edge inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 export IGN_CONTAINER=ign-test IGN_EDGE_CONTAINER=ign-edge
@@ -169,7 +169,7 @@ gateway's copy of the project (the file edited in the running gateway's project 
 through the probe; for the Edge-build rows, in the working tree, because that build is made by `package.sh`), the
 named test was watched to fail, the file was put back, the gateway's copy was checked byte for byte against what it
 was before the break, and the test was run again and passed. `tests/lib/break.sh` does one; `break-all.sh`,
-`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh` and `break-round4.sh` hold the list, and
+`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh` and `break-round5.sh` hold the list, and
 `tests/lib/matches-repo.sh` checks the gateway's copy against a fresh `package.sh` build of the repo.
 
 
@@ -200,7 +200,7 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Admin: persistence says <unset> for a path that is not a tag | persistence reports each tag its own valuePersistence, <unset> for the provider default |
 | Admin: journal analytics count each bundle of a live alarm twice | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Admin: reset does nothing | reset clears the scenarios and the injected faults |
-| Admin: ackall reports 0 and acknowledges nothing | ackall acknowledges every unacknowledged alarm and says how many |
+| Admin: ackall reports 0 and acknowledges nothing | ackall acknowledges every unacknowledged alarm, says exactly how many, and leaves none |
 | Admin: analytics ignores the site for the KPIs | analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds |
 | Admin: fix creates nothing | fix creates one item, in dependency order, and each is what the gateway then holds |
 | Admin: setup ignores force | setup creates what is missing and is safe to run twice; force puts edited rosters back |
@@ -230,7 +230,7 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Nav: the Journal link opens Alarm Status | each link opens its screen, and the page title says which |
 | Nav: the rail toggle leaves the sidebar 230 px wide | the rail toggle shrinks the sidebar to an icon rail and back |
 | Analytics: the 7 days button selects 24 hours | each Analytics window button recounts the activations over that window, for the selected site |
-| Journal: the 7 days button selects 24 hours | each Journal window button changes the table to that window, for the selected site |
+| Journal: the 7 days button selects 24 hours | each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly |
 | Alarm Status: Priority only selects Whole row | Whole row and Priority only recolour the Alarm Status table and hold on the Journal |
 | People: a shift button puts the person on Always | each shift button puts that person on that Ignition schedule |
 | Escalation rules: the button opens nothing | opens from /people with the five priorities and who each notifies, and closes |
@@ -243,8 +243,8 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Setup: Use this one saves the default name | Use this one points the demo at the connection named in the box, and nothing else |
 | Setup: Reset rosters and shifts does not force | Reset rosters and shifts puts the rosters and everyone back on the shifts the demo was designed around |
 | Setup: Rebuild writes 3 days | Rebuild 30-day history replaces the history with 30 days of it and reports the rows it wrote |
-| verify-setup: the Setup rows are 34 px (the list scrolls at 1366x640) |  |
-| verify-setup: the Rebuild button is gone |  |
+| verify-setup: the Setup rows are 34 px (the list scrolls at 1366x640) | `tools/verify-setup.js` "no scroll bar on the page or inside it" |
+| verify-setup: the Rebuild button is gone | `tools/verify-setup.js` "Rebuild 30-day history is on screen" |
 | Edge: Acknowledge all looks for alarms in the provider AlarmDemo | Acknowledge all acknowledges on Edge and the acknowledgements are in its journal |
 | Edge: the routing table looks for alarms in the provider AlarmDemo | Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal |
 | Edge: the journal route reads a profile called AlarmDemo | Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal |
@@ -271,5 +271,8 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Stand-in packager: an untracked file under project/ is shipped | the stand-in packager ships exactly the files git tracks under project/ |
 | import-project.js: a credentials file without the gateway shadows the environment login | a credentials file with no entry for the gateway does not shadow the environment login |
 | Setup: a demo user's password is not redrawn when it has a run of four (`roster/code.py`, run under CPython) | test_a_draw_with_four_in_a_row_is_redrawn, test_the_password_has_no_run_of_four_whatever_is_drawn |
+| Admin: journal analytics count each bundle of a live alarm twice (parity, frozen end) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
+| Admin: parity ignores the end time it is given | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
+| Setup: a demo user's password is redrawn on a run of three, not four (`roster/code.py`, run under CPython) | test_a_run_of_three_is_kept |
 
-96 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+99 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.

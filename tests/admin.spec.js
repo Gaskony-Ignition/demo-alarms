@@ -134,23 +134,29 @@ describe('read-only commands', () => {
     const waiting = (await g.openAlarms()).filter((a) => g.isActive(a) && /Motor Fault/.test(a.source)).map((a) => a.source);
     await g.probe('ackall');
     await g.quietPlant();
+    // The simulated plant keeps raising alarms of its own while parity reads SQL and then the journal, so every window
+    // ends at one fixed time: the gateway's clock now, as parity itself reports it. What the journal holds before that
+    // time is settled first; whatever the plant raises after it is outside both answers.
+    const end = (await g.admin('parity', { site: 'Water', hours: '1' })).window.end;
+    assert.ok(end > t0, `window end ${end}`);
     // The journal writes through store-and-forward, so an acknowledgement is in the table a moment after it is in the
-    // alarm system. The two analytics read the same journal one after the other: compare them once it has settled.
+    // alarm system: wait for them, then for the table's count before the end time to stop moving (two equal readings,
+    // a second apart).
     await g.until('the acknowledgements to be in the journal table', async () => {
       const rows = (await g.probe('sql', { q: 'acks', since: String(t0) })).rows;
       return waiting.every((src) => rows.some((r) => r[0] === src));
     }, { within: 30000, every: 500 });
-    // and settled: the journal table's count stops moving (two equal readings, a second apart)
     let last = -1;
-    await g.until('the journal table to stop changing', async () => {
-      const n = (await g.probe('sql', { q: 'countsince', since: String(t0) })).rows[0][0];
+    await g.until('the journal table before the end time to stop changing', async () => {
+      const n = (await g.probe('sql', { q: 'countbetween', since: String(t0), until: String(end) })).rows[0][0];
       const same = n === last;
       last = n;
       return same;
     }, { within: 30000, every: 1000 });
     for (const q of [{ site: 'Water', hours: '1' }, { site: 'Water', hours: '24' }, { site: 'Manufacturing', hours: '24' }, { site: 'Water', hours: '8760' }]) {
-      const r = await g.admin('parity', q);
+      const r = await g.admin('parity', { ...q, end: String(end) });
       assert.equal(r.comparable, true);
+      assert.equal(r.window.end, end, 'the comparison used the frozen end time');
       assert.deepEqual(r.results.filter((x) => !x.match), [], `parity ${JSON.stringify(q)}`);
       assert.equal(r.ok, true);
     }

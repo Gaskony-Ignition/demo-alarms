@@ -170,8 +170,11 @@ def doGet(request, session):
 			site = params.get('site', 'Water')
 			hours = int(params.get('hours', 24))
 			days = int(params.get('days', 30))
+			# &end=<epoch ms> ends every window there, for a caller that
+			# needs two runs over the same alarms; the default is now.
 			return {'json': AlarmDemo.journalq.parity(hours, days, site,
-			                                          params.get('area', ''))}
+			                                          params.get('area', ''),
+			                                          params.get('end', None))}
 
 		if cmd == 'createdb':
 			# Make the demo's SQLite connection. Takes a name and nothing

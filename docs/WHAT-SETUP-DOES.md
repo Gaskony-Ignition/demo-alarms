@@ -125,8 +125,8 @@ on, pruning off, minimum priority Diagnostic.
 
 ### 6. Shift schedules
 
-`_peopleFix` → `AlarmDemo.roster.ensureSchedules()`. Three basic-schedule
-config resources: `Day Shift` (06:00–14:00), `Afternoon Shift` (14:00–22:00),
+`_peopleFix` → `AlarmDemo.roster.ensureSchedules()` → `_putResource`, `system.config.create`.
+Three basic-schedule config resources: `Day Shift` (06:00–14:00), `Afternoon Shift` (14:00–22:00),
 `Night Shift` (22:00–06:00). Ignition's built-in `Always` is used but never
 recreated.
 
@@ -155,13 +155,15 @@ screen.
 `AlarmDemo.roster.ensureRosters()`. `Operations`, `Maintenance` and
 `Management`, seeded with the people above.
 
-These are the one thing not written through `system.config`. In 8.3 a roster is
-a config resource holding a membership list and there is no scripting call for
-membership, so the demo writes
-`config/resources/core/ignition/roster-config/<name>/config.json` and asks the
-configuration manager to rescan (`AlarmDemo.roster._writeResource`, `_rescan`).
-That is the only place this project writes a file into the gateway's config
-tree.
+Each roster is a `roster-config` config resource holding its membership list,
+and the demo writes it through `system.config` like everything else:
+`AlarmDemo.roster._putResource` calls `system.config.create` for a roster that
+is not there and `system.config.replace` (with the resource's signature) for one
+that is. The Notifications screen's x and + go through the same call
+(`_writeRoster`), and membership is read back through `system.config.getResource`
+(`_readRoster`). The resource is registered before the call returns, so Setup's
+re-check sees it straight away; there is no file written into the gateway's
+config tree and no rescan.
 
 On a gateway without the Alarm Notification module this step is skipped and
 says so; everything else still works.
@@ -194,9 +196,9 @@ above.
   their own provider.
 - **It will not create a user outside the seven listed above**, and it will not
   set a password anyone can use.
-- **It will not restart the gateway or run a project scan.** `system.config`
-  applies config changes live; the one file-based item (rosters) triggers a
-  configuration rescan, which is not a restart.
+- **It will not restart the gateway or run a project or configuration scan.**
+  Every config change, rosters and schedules included, goes through
+  `system.config.create` or `replace`, which apply it live.
 - **It will not reach the network.** There is no `system.net.*` call, no HTTP
   client and no outbound request anywhere in `AlarmDemo`.
 

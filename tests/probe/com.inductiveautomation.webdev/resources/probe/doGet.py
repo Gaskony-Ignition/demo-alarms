@@ -20,7 +20,7 @@ def doGet(request, session):
 	    ?cmd=activations&areas=A,B&hours=N   activation rows per priority for those areas
 	    ?cmd=rosterset&name=&users=a,b       test set-up: replace a roster's members
 	    ?cmd=dropdb&name=Test...             remove a connection a test made
-	    ?cmd=sql&q=<name>[&since=<ms>]       a fixed set of read-only journal queries (see QUERIES)
+	    ?cmd=sql&q=<name>[&since=<ms>][&until=<ms>]a fixed set of read-only journal queries (see QUERIES)
 	    ?cmd=resource&type=<t>&name=<n>      one gateway config resource (exists, config)
 	    ?cmd=resources&type=<t>              names of a config resource type
 	    ?cmd=people                          users of the default source, schedule names
@@ -58,6 +58,7 @@ def doGet(request, session):
 		'tables': "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
 		'count': "SELECT COUNT(*) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%'",
 		'countsince': "SELECT COUNT(*) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND CAST(eventtime AS INTEGER) >= ?",
+		'countbetween': "SELECT COUNT(*) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND CAST(eventtime AS INTEGER) >= ? AND CAST(eventtime AS INTEGER) < ?",
 		'bytype': "SELECT eventtype, COUNT(*) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND CAST(eventtime AS INTEGER) >= ? GROUP BY eventtype ORDER BY eventtype",
 		'acks': "SELECT source, eventtype FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%' AND eventtype = 2 AND CAST(eventtime AS INTEGER) >= ? ORDER BY CAST(eventtime AS INTEGER)",
 		'days': "SELECT COUNT(DISTINCT strftime('%Y-%m-%d', CAST(eventtime AS INTEGER)/1000, 'unixepoch')) FROM alarm_events WHERE source LIKE 'prov:AlarmDemo:%'",
@@ -265,9 +266,8 @@ def doGet(request, session):
 			name = params.get('q', '')
 			if name not in QUERIES:
 				return {'json': {'ok': False, 'error': 'unknown query ' + name}}
-			args = []
-			if '?' in QUERIES[name]:
-				args = [long(params.get('since', '0'))]
+			# since, then until, for as many ? as the query has
+			args = [long(params.get(k, '0')) for k in ('since', 'until')][:QUERIES[name].count('?')]
 			ds = system.db.runPrepQuery(QUERIES[name], args, params.get('db', 'AlarmDemoDB'))
 			return {'json': {'ok': True, 'rows': [[ds.getValueAt(r, c) if not hasattr(ds.getValueAt(r, c), 'toString') else unicode(ds.getValueAt(r, c)) for c in range(ds.getColumnCount())] for r in range(ds.getRowCount())]}}
 

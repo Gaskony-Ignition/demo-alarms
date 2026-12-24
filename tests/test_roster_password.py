@@ -67,6 +67,14 @@ class TestPassword(unittest.TestCase):
         ns["_addPerson"]("achen", "Alex Chen", "a@example.test", "+1 555 0101", "Night Shift")
         self.assertIsNone(re.search(r"(.)\1\1\1", created[0].props["password"]))
 
+    def test_a_run_of_three_is_kept(self):
+        # The policy's limit is four; a run of three is a good password and is not redrawn.
+        three = "12345678-1234-4abc-8def-111456789abc"
+        ns, created, queue = load([three, "12345678-1234-4abc-8def-123456789abc"])
+        ns["_addPerson"]("bkhan", "Billie Khan", "b@example.test", "+1 555 0102", "Day Shift")
+        self.assertEqual(created[0].props["password"], three)
+        self.assertEqual(len(queue), 1, "the run of three was not redrawn")
+
 
 if __name__ == "__main__":
     unittest.main()
