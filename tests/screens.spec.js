@@ -79,6 +79,7 @@ describe('sidebar', () => {
     assert.equal(await width(), 230);
     await page.getByText('☰', { exact: true }).click();
     await g.until('the rail', async () => (await width()) < 80, { within: 10000, every: 200 });
+    await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
     await page.getByText('☰', { exact: true }).click();
     await g.until('the full sidebar', async () => (await width()) === 230, { within: 10000, every: 200 });
@@ -317,7 +318,10 @@ describe('People & Shifts', () => {
     await g.until('Always shows ON DUTY', async () => /ON DUTY/.test(await row('Jordan Smith').innerText()), { within: 10000, every: 250 });
   });
 
-  test('the page fits 1366x640', async () => { assert.deepEqual(await g.layoutProblems(page), []); });
+  test('the page fits 1366x640', async () => {
+    await g.settled(page);
+    assert.deepEqual(await g.layoutProblems(page), []);
+  });
 });
 
 describe('Escalation rules popup', () => {

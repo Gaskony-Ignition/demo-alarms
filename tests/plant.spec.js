@@ -154,8 +154,10 @@ describe('Demo Control: pick a scenario', () => {
 
   test('the Demo Control page fits 1366x640 without scrolling', async () => {
     await reopen('/demo');
+    await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page), []);
     await site('Manufacturing');
+    await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page), []);
   });
 });

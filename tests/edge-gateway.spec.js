@@ -64,6 +64,7 @@ describe('Ignition Edge', () => {
     }
     assert.equal(await page.getByText('Rebuild 30-day history', { exact: true }).isVisible(), false);
     assert.equal(await page.getByPlaceholder('database connection name').isVisible(), false);
+    await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page), []);
   });
 
@@ -89,6 +90,7 @@ describe('Ignition Edge', () => {
     await g.until('the tile to equal the journal (Water, 8 h)', async () => (await total()) === (await g.probe('journalacts', { hours: '8', areas: g.WATER.join(',') })).activations && (await total()) >= 2, { within: 30000, every: 1000 });
     await button('Manufacturing').click();
     await g.until('the tile to equal the journal (Manufacturing, 8 h)', async () => (await total()) === (await g.probe('journalacts', { hours: '8', areas: g.MFG.join(',') })).activations, { within: 30000, every: 1000 });
+    await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
   });
 

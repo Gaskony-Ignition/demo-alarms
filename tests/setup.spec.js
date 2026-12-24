@@ -136,6 +136,7 @@ describe('Setup screen, one Create button at a time, from a blank gateway', () =
     await reopen();
     for (const t of ['Database connection', 'Tag provider', 'Plant tags', 'Journal tables', 'Alarm journal profile',
       'Shift schedules', 'People', 'On-call rosters', '30 days of history']) assert.equal(await status(t), 'READY', t);
+    await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page), []);
   });
 });
