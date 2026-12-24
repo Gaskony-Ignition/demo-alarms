@@ -278,7 +278,7 @@ describe('Acknowledge alarms', () => {
     const unacked = (await g.openAlarms()).filter(g.isUnacked);
     assert.ok(unacked.length >= 3);
     await button('Acknowledge all').click();
-    await g.until('every alarm acknowledged', async () => (await g.openAlarms()).filter(g.isUnacked).length === 0, { within: 15000, every: 500 });
+    await g.until('every alarm acknowledged', async () => { const left = (await g.openAlarms()).filter(g.isUnacked); return unacked.every((a) => !left.some((x) => x.source === a.source)); }, { within: 15000, every: 500 });
     // they are still active - acknowledged is not cleared
     for (const a of unacked) {
       const now = (await g.allAlarms()).find((x) => x.source === a.source);
@@ -306,10 +306,22 @@ describe('Acknowledge alarms', () => {
     await reopen('/status');
     const table = page.locator('[data-component="ia.display.alarmstatustable"]');
     await g.until('both rows on the table', async () => /High Lift Pump 1/.test(await table.innerText()) && /Raw Water Pump 2/.test(await table.innerText()), { within: 15000, every: 500 });
+    // the table rebuilds its rows whenever the alarm set changes, and a rebuild drops the selection:
+    // the plant's own filter backwash alarms come and go, so click only after the set has held still
+    let held = { key: '', since: 0 };
+    await g.until('the alarm set to hold still for 4 s', async () => {
+      const key = (await g.openAlarms()).map((x) => x.source + x.state).sort().join('|');
+      if (key !== held.key) held = { key, since: Date.now() };
+      return Date.now() - held.since >= 4000;
+    }, { within: 90000, every: 500 });
     // the checkbox is drawn by the first cell of the row; the input itself is not clickable
     const row = table.getByText('Intake / Raw Water Pump 2 / Motor Fault', { exact: true }).first().locator("xpath=ancestor::*[.//input[@type='checkbox']][1]");
     await row.locator(':scope > *').first().click();
-    await table.getByRole('button', { name: 'Acknowledge', exact: true }).click();
+    const ackBtn = table.getByRole('button', { name: 'Acknowledge', exact: true });
+    // the button enables when a row is selected; say what the alarm and table were if it does not
+    await g.until('the row to be selected (Acknowledge enabled)', async () => await ackBtn.isEnabled(), { within: 5000, every: 250 })
+      .catch(async (e) => { throw new Error(`${e.message}; alarms ${JSON.stringify((await g.openAlarms()).map((x) => [x.source, x.state]))}; table ${(await table.innerText()).replace(/\n+/g, ' | ').slice(0, 500)}; checked ${await table.locator('input[type=checkbox]:checked').count()} of ${await table.locator('input[type=checkbox]').count()}; row ${(await row.innerText()).replace(/\n+/g, ' | ')}; cells ${await row.locator(':scope > *').count()}`); });
+    await ackBtn.click();
     await g.until('the pump 2 alarm acknowledged', async () => (await g.openAlarms()).some((a) => /RawWaterPump02\/Fault/.test(a.source) && a.state === 'Active, Acknowledged'), { within: 15000, every: 500 });
     const a = await g.openAlarms();
     assert.equal(a.find((x) => /HighLiftPump01\/Fault/.test(x.source)).state, 'Active, Unacknowledged', 'the other alarm is untouched');
