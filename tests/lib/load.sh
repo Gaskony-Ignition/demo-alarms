@@ -30,15 +30,11 @@ done
 cleanup() { rm -rf "${tmpd:-}" ${ws:+"$(dirname "$ws")"}; }   # the probe zip's folder and the scratch build, on success or failure
 trap cleanup EXIT
 creds() { printf 'g.url=%s\ng.user=%s\ng.password=%s\n' "$URL" "$USER_" "$IGN_ADMIN_PASSWORD"; }
-import() {  # import <zip> <name>: one attempt; tools/import-project.js fails unless the project is then listed
+# import <zip> <name>: one attempt; tools/import-project.js fails unless the project is then listed, and under
+# set -e a failed import ends the load with a non-zero exit. The demo is never imported twice.
+import() {
   IGNITION_TOOLKIT=unused node "$HERE/tools/import-project.js" --gateway g --creds <(creds) \
     --zip "$1" --name "$2" --overwrite
-}
-# A dropped import is rare and fails loudly; one more attempt is made and logged, a second failure ends the load.
-import_checked() {
-  import "$1" "$2" && return 0
-  echo "load.sh: the import of $2 failed; trying once more" >&2
-  import "$1" "$2"
 }
 
 # A gateway that has never been logged into shows the Quick Start modal over everything.
@@ -49,7 +45,7 @@ if [ "$DEMO" = 1 ]; then
     ws=$("$HERE/tests/lib/build.sh")
     ZIP="$ws/dist/Alarm_Demo.zip"
   fi
-  import_checked "$ZIP" "${DEMO_PROJECT:-AlarmDemo}"
+  import "$ZIP" "${DEMO_PROJECT:-AlarmDemo}"
 fi
 if [ "$PROBE" = 1 ]; then
   tmpd=$(mktemp -d)
@@ -57,7 +53,7 @@ if [ "$PROBE" = 1 ]; then
   (cd "$HERE/tests/probe" && zip -qr "$pz" .)
   # curl reads the login from a config on a pipe: a -u argument would show the password in the process list
   probe_up() { [ "$(curl -s -o /dev/null -w '%{http_code}' -K <(printf 'user = "%s:%s"\n' "$USER_" "$IGN_ADMIN_PASSWORD") "$URL/system/webdev/AlarmDemoProbe/probe?cmd=resources&type=tag-provider")" = 200 ]; }
-  import_checked "$pz" AlarmDemoProbe
+  import "$pz" AlarmDemoProbe
   # The project is listed a moment before its WebDev resource answers. Straight after the probe was deleted the first
   # import is listed but never comes up (seen twice); an import over it does. Wait a minute, then import once more, logged.
   for _ in $(seq 1 20); do probe_up && break; sleep 3; done
