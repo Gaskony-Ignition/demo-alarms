@@ -7,6 +7,7 @@ b() { tests/lib/break.sh "$@" || rc=1; }
 S=ignition/script-python/AlarmDemo
 b --label 'Admin: journal analytics count each bundle of a live alarm twice (parity, frozen end)' --file $S/journalq/code.py --old '(unicode(e.getId()), kind) in seen' --new 'False' --spec tests/admin.spec.js --name 'parity'
 b --label 'Admin: parity ignores the end time it is given' --file $S/journalq/code.py --old 'at = system.date.fromMillis(long(end)) if end else system.date.now()' --new 'at = system.date.now()' --spec tests/admin.spec.js --name 'parity'
+b --label 'Plant: the Alarm Status table is given a filter that matches nothing (rows waited for as active)' --file com.inductiveautomation.perspective/views/AlarmDemo/Status/view.json --old 'return AlarmDemo.alarms.sourceFilter(' --new "return 'prov:AlarmDemo:/tag:Nothing/*' or AlarmDemo.alarms.sourceFilter(" --spec tests/plant.spec.js --name 'Acknowledge on the Alarm Status table'
 # unit: the run-of-four rule tightened back to a run of three
 f=project/$S/roster/code.py
 cp "$f" "$f.keep"

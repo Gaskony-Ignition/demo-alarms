@@ -305,7 +305,14 @@ describe('Acknowledge alarms', () => {
     const t0 = Date.now();
     await reopen('/status');
     const table = page.locator('[data-component="ia.display.alarmstatustable"]');
-    await g.until('both rows on the table', async () => /High Lift Pump 1/.test(await table.innerText()) && /Raw Water Pump 2/.test(await table.innerText()), { within: 15000, every: 500 });
+    // The rows must be the alarms that are active now: until the table refreshes it can still show the earlier
+    // Cleared, Acknowledged event of the same two alarms (quietPlant cleared and acknowledged them), and a row picked
+    // there has nothing to acknowledge and is replaced, with its selection, a moment later.
+    const rowStates = async () => table.locator('.ia_table__body__row').evaluateAll((xs) => xs.map((x) => x.innerText.replace(/\s*\n\s*/g, ' | ')));
+    await g.until('both pump rows on the table, active and unacknowledged', async () => {
+      const r = await rowStates();
+      return ['High Lift Pump 1', 'Raw Water Pump 2'].every((n) => r.some((x) => x.includes(`/ ${n} / Motor Fault`) && x.includes('Active, Unacknowledged')));
+    }, { within: 15000, every: 500 });
     // the table rebuilds its rows whenever the alarm set changes, and a rebuild drops the selection:
     // the plant's own filter backwash alarms come and go, so click only after the set has held still
     let held = { key: '', since: 0 };
@@ -315,7 +322,7 @@ describe('Acknowledge alarms', () => {
       return Date.now() - held.since >= 4000;
     }, { within: 90000, every: 500 });
     // the checkbox is drawn by the first cell of the row; the input itself is not clickable
-    const row = table.getByText('Intake / Raw Water Pump 2 / Motor Fault', { exact: true }).first().locator("xpath=ancestor::*[.//input[@type='checkbox']][1]");
+    const row = table.locator('.ia_table__body__row').filter({ hasText: 'Intake / Raw Water Pump 2 / Motor Fault' }).filter({ hasText: 'Active, Unacknowledged' }).first();
     await row.locator(':scope > *').first().click();
     const ackBtn = table.getByRole('button', { name: 'Acknowledge', exact: true });
     // the button enables when a row is selected; say what the alarm and table were if it does not

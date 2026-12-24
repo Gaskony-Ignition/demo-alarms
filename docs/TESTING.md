@@ -286,10 +286,9 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Scenario: Batch over temperature does not heat the batch | Batch over temperature: its own alarm goes active |
 | import-project.js: the project is typed under another name (the dialog closes, the exact name is not listed) | a good zip imports, the tool says so and exits 0, and the project is on the gateway |
 | Setup: a demo user's password is not redrawn when it has a run of four (`roster/code.py`, run under CPython) | test_a_draw_with_four_in_a_row_is_redrawn, test_the_password_has_no_run_of_four_whatever_is_drawn |
-| Admin: journal analytics count each bundle of a live alarm twice | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
-| Admin: journal analytics count each bundle of a live alarm twice (parity, settled) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Admin: journal analytics count each bundle of a live alarm twice (parity, frozen end) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Admin: parity ignores the end time it is given | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
+| Plant: the Alarm Status table is given a filter that matches nothing (rows waited for as active) | Acknowledge on the Alarm Status table acknowledges only the selected alarm |
 | Setup: a demo user's password is redrawn on a run of three, not four (`roster/code.py`, run under CPython) | test_a_run_of_three_is_kept |
 
-111 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+112 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.

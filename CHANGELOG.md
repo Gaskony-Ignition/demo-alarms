@@ -56,6 +56,9 @@ repo's GitHub releases page; the latest there is v3.2.5.
 
 - An automated test for every action (`docs/TESTING.md`), run on throwaway gateways through a test-only WebDev probe
   (`tests/probe/`) that never ships in a zip, plus break-checks showing each test fails when its behaviour is broken.
+- The parity test compares over a frozen window end, and the Alarm Status Acknowledge test waits for the table's own
+  rows to be the active, unacknowledged alarms before it picks one (it could pick the earlier cleared and acknowledged
+  row of the same alarm, whose selection the refresh then dropped).
 - `docs/WHAT-SETUP-DOES.md` says rosters and schedules are written through `system.config`, with no file and no
   rescan.
 - `docs/TESTING.md`'s throwaway-gateway recipe starts the standard gateway with `IGNITION_EDITION=standard`; without
