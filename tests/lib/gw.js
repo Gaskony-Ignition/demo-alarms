@@ -113,6 +113,29 @@ async function launch() {
   return { browser, open: (path, opts) => open({ browser }, path, opts), close: () => browser.close() };
 }
 
+// Wait for the page's layout to stop moving: every component's box and scroll size read the same `samples` times in
+// a row, `every` ms apart (so for at least (samples - 1) * every ms). Perspective lays a page out over several frames
+// after a load or a reload - after a reload the sidebar grows from about 378 to 394 px in under half a second - and a
+// layout assertion made inside that moment measures one frame, not the page. This waits for the page to be still; it
+// asserts nothing, so a layout that settles with a scroll bar still has it afterwards and the assertion fails.
+async function settled(page, { within = 15000, every = 250, samples = 4 } = {}) {
+  let last = null, same = 0;
+  await until('the layout to settle', async () => {
+    const now = await page.evaluate(() => {
+      const de = document.documentElement;
+      const parts = [`${de.scrollWidth}x${de.scrollHeight}/${de.clientWidth}x${de.clientHeight}`];
+      for (const el of document.querySelectorAll('[data-component-path]')) {
+        const b = el.getBoundingClientRect();
+        parts.push(`${el.getAttribute('data-component-path')}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)},${Math.round(b.height)},${el.scrollWidth},${el.scrollHeight}`);
+      }
+      return parts.join(';');
+    });
+    same = now === last ? same + 1 : 1;
+    last = now;
+    return same >= samples;
+  }, { within, every });
+}
+
 // Does the page scroll, or does any element scroll inside it? Same threshold as
 // tools/layout-check.js: an overflow of 1-4 px on an auto/scroll axis is a bug.
 async function layoutProblems(page, { hairlineOnly = false } = {}) {
@@ -135,7 +158,7 @@ async function layoutProblems(page, { hairlineOnly = false } = {}) {
   }, hairlineOnly);
 }
 
-module.exports = { JOURNAL, wipe, allAlarms, writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, assert };
+module.exports = { JOURNAL, wipe, allAlarms, writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, settled, assert };
 
 // ---- the Setup screen ------------------------------------------------------
 // One checklist row, found by its title. The row is the deepest flex container

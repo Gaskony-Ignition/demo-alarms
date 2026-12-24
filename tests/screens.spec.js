@@ -89,12 +89,13 @@ describe('every screen', () => {
   test('none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut', async () => {
     for (const path of ['/', '/status', '/journal', '/metrics', '/analytics', '/notifications', '/people', '/demo', '/setup']) {
       await reopen(path);
-      await page.waitForTimeout(2500);
+      await g.settled(page);
       assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), [], `${path}, sidebar open`);
       const de = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.clientHeight]);
       assert.equal(de[0] <= de[1], true, `${path} scrolls the page: ${de}`);
       await page.getByText('☰', { exact: true }).click();
-      await page.waitForTimeout(1200);
+      await g.until(`${path}: the rail`, async () => Math.round((await page.locator('[data-component-path="L[0].0"]').boundingBox()).width) < 80, { within: 10000, every: 200 });
+      await g.settled(page);
       assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), [], `${path}, rail`);
     }
   });
@@ -399,11 +400,13 @@ describe('theme picker', () => {
       await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout: 60000 });
       await g.until('still light after the reload', async () => (await lum()) > 0.6, { within: 15000, every: 250 });
       assert.match(await dd.innerText(), /Light cool/);
+      // the theme can be on before the layout is: just after a reload the sidebar is still growing to its height
+      await g.settled(page);
       assert.deepEqual(await g.layoutProblems(page, { hairlineOnly: true }), []);
       await pick(dd, 'Dark cool');
       await g.until('dark again', async () => (await lum()) < 0.3, { within: 15000, every: 250 });
     } catch (e) {
-      // say what the page looked like: the failure has been seen once in a few full runs and not reproduced alone
+      // say what the page looked like when it fails
       const seen = await page.evaluate(() => ({ url: location.pathname, picker: (document.querySelector('[data-component-path="L[0].0:2:3:1"]') || {}).innerText, bg: getComputedStyle(document.querySelector('.psc-ad-page') || document.body).backgroundColor, box: (() => { const e = document.querySelector('[data-component-path="L[0].0:1"]'); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), h: Math.round(b.height), sh: e.scrollHeight, kids: [...e.children].map((k) => [k.getAttribute('data-component-path'), Math.round(k.getBoundingClientRect().height)]), text: e.innerText.slice(0, 300) }; })(), innerH: innerHeight, shell: [...document.querySelectorAll('[data-component-path="L[0].0"],[data-component-path="L[0]"],#root,body')].map((k) => [k.getAttribute('data-component-path') || k.tagName + k.id, Math.round(k.getBoundingClientRect().top), Math.round(k.getBoundingClientRect().height)]), tail: [...document.body.querySelectorAll('*')].filter((k) => k.getBoundingClientRect().bottom > 620 && k.getBoundingClientRect().height > 0 && k.getBoundingClientRect().height < 40 && k.getBoundingClientRect().width > 100).slice(0, 6).map((k) => [k.tagName, String(k.className).slice(0, 40), k.getAttribute('data-component-path'), Math.round(k.getBoundingClientRect().top), Math.round(k.getBoundingClientRect().height), k.innerText.slice(0, 40)]), above: [...document.querySelectorAll('[data-component-path="L[0].0:0"],[data-component-path="L[0].0:2"]')].map((k) => [k.getAttribute('data-component-path'), Math.round(k.getBoundingClientRect().height), k.innerText.slice(0, 80)]) })).catch((x) => String(x));
       e.message += ` [page: ${JSON.stringify(seen)}]`;
       throw e;
