@@ -74,9 +74,14 @@ repo's GitHub releases page; the latest there is v3.2.5.
 - The layout assertions wait for the page to settle (`settled` in `tests/lib/gw.js`: every component's box and
   scroll size the same four times in a row, 250 ms apart) instead of measuring at once or after a fixed 2.5 s or
   1.2 s. The theme picker test measured just after a reload, while the sidebar was still growing to its height, and
-  failed about half the time on a gateway with 38 px rows.
+  failed about half the time on a gateway with 38 px rows. The other layout checks made straight after a navigation,
+  a rail toggle or a site switch (rail toggle, People & Shifts, Demo Control on both sites, Setup, and Setup and
+  Analytics on Edge) settle first too.
 - A parity test raises an alarm and acknowledges another after the frozen end, and requires both answers to leave
-  them out (the end was reported but nothing showed it was used). The probe has a read-only `events` query for it.
+  them out (the end was reported but nothing showed it was used), and requires the first fault's own row in both
+  never-acknowledged lists. The probe has a read-only `events` query for it.
+- `tests/lib/load.sh` imports the demo and the probe once each; a failed import ends the load with a non-zero exit.
+  Only the probe, when it is listed but its WebDev resource never answers, is imported over once more.
 - `docs/WHAT-SETUP-DOES.md` says rosters and schedules are written through `system.config`, with no file and no
   rescan.
 - `docs/TESTING.md`'s throwaway-gateway recipe starts the standard gateway with `IGNITION_EDITION=standard`; without
