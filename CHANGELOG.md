@@ -31,6 +31,8 @@ repo's GitHub releases page; the latest there is v3.2.5.
 
 ### Changed
 
+- **The sidebar's rows are 36 px, not 38 px**, so the rail fits at 1366x640 when the trial strip takes 12 px of the
+  page (`build_views.py` and the Nav view).
 - **`?cmd=persistence` fails on a path that is not a tag.** It used to report such a path as `<unset>`, the same as a
   tag on the provider default; it now fails the whole command with `no such tag: <path>`. A caller that asks for a
   path that does not exist gets an error instead of a value.
@@ -43,6 +45,9 @@ repo's GitHub releases page; the latest there is v3.2.5.
 - `tools/import-project.js` can take its login from the environment (`IGN_ADMIN_USER`, `IGN_ADMIN_PASSWORD`; the
   gateway then defaults to `http://localhost:8088`), and has `--dry-run`. A credentials file with no entry for the
   gateway no longer shadows the environment login.
+- `tools/import-project.js` exits 1 unless the project is in the gateway's Projects list under exactly the name given
+  (it used to report success when the dialog closed, and a substring match let `AlarmDemoProbe` stand in for
+  `AlarmDemo`).
 - `tools/import-project.js`, `tools/dismiss-quickstart.js` and `tools/verify-setup.js` wait for the page's `load`
   event instead of `networkidle`.
 - `tools/verify-setup.js` asserts what it measures (rows, clipping, buttons, scrolling; standard and Edge with

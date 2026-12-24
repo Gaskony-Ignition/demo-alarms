@@ -138,7 +138,7 @@ export IGN_ADMIN_PASSWORD=$(openssl rand -hex 12)
 docker run -d --name ign-test -p 8088:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
   -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=standard inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 docker run -d --name ign-edge -p 8089:8088 -e ACCEPT_IGNITION_EULA=Y -e GATEWAY_ADMIN_USERNAME=admin \
-  -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=edge -e IGNITION_EDITION=standard inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
+  -e GATEWAY_ADMIN_PASSWORD="$IGN_ADMIN_PASSWORD" -e IGNITION_EDITION=edge inductiveautomation/ignition:8.3.11 -m 1024 -- -Dignition.python3.autodownload=false
 export IGN_CONTAINER=ign-test IGN_EDGE_CONTAINER=ign-edge
 tests/lib/load.sh      # package.sh dev zip + the probe, imported with tools/import-project.js
 # ...the commands in the Suites table, each from the repo root; the gateways run in trial mode (two hours)
