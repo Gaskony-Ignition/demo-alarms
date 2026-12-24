@@ -299,8 +299,9 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 117 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
 
 **Layout assertions wait for the page to settle.** `settled` in `tests/lib/gw.js` waits until every component's box
-and scroll size read the same four times in a row, 250 ms apart, and asserts nothing; every layout assertion made
-after a navigation, reload, rail toggle or site switch follows it.
+and scroll size read the same four times in a row, 250 ms apart, and asserts nothing; every layout assertion in
+`tests/*.spec.js` follows it. The `tools/` scripts (`layout-check.js`, `verify-setup.js`, `theme-check.js`) still
+measure after fixed waits.
 After a reload the sidebar grows from about 378 to 394 px in under half a second, and with 38 px rows (382 px of
 content) a measurement inside that moment saw `scrolls on y: 382 > 380`: sampling the assertion for the first second
 after the reload failed 1 run in 10 on this repo's gateway, and the theme picker test failed 7 runs in 12 on the

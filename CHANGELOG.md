@@ -1,9 +1,9 @@
 # Changelog
 
 Every change a user, an admin-endpoint caller or someone running the tools would notice. Releases are also on the
-repo's GitHub releases page; the latest there is v3.2.5.
+repo's GitHub releases page. Before v3.3.0 the releases page is the only record.
 
-## Unreleased
+## v3.3.0 (25/12/2026)
 
 ### Fixed
 
