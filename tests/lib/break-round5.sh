@@ -18,9 +18,6 @@ if [ "$broke" = yes ] && python3 -m unittest discover -s tests >/dev/null 2>&1 &
 else rc=1; echo "BREAK-CHECK [Setup: password redrawn on a run of three] FAILED to prove"; fi
 # Break-checks for the round-4 tests (see break.sh): colours, rail-toggle keys, the other six scenarios, and the two
 # verify-setup checks re-run so that the first FAIL line is recorded.
-cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
-rc=0
-b() { tests/lib/break.sh "$@" || rc=1; }
 V=com.inductiveautomation.perspective/views/AlarmDemo
 S=ignition/script-python/AlarmDemo
 CSS=com.inductiveautomation.perspective/stylesheet/stylesheet.css
