@@ -13,3 +13,5 @@ per run and held only in the driver's environment. `tests/lib/load.sh` rc=0 (no 
 | Run | Result |
 | --- | --- |
 | Theme picker alone (`node --test --test-name-pattern='picking a theme' tests/screens.spec.js`), 12 times | 12/12 pass (5-6 s each) |
+| Full suite run 1 (all 16 gateway/offline suites, standard + Edge) | all pass |
+| Full suite run 2 | all pass |
