@@ -73,7 +73,7 @@ same way. A test never asserts a value it set itself.
 | Admin endpoint: `db` and `createdb` | `/admin?cmd=db`, `?cmd=createdb` | `tests/admin.spec.js` "db reads the connection the demo uses and sets it; check follows" and "createdb refuses a name that exists and makes a new SQLite connection under another" | admin |
 | Admin endpoint: `scenario`, `reset`, `ackall` | `/admin?cmd=scenario`, `?cmd=reset`, `?cmd=ackall` | `tests/admin.spec.js` "scenario selects a scenario on its own site; an unknown name selects None", "reset clears the scenarios and the injected faults", "ackall acknowledges every unacknowledged alarm, says exactly how many, and leaves none" | admin |
 | Admin endpoint: `backfill` and `summary` | `/admin?cmd=backfill`, `?cmd=summary` | `tests/admin.spec.js` "backfill rewrites the demo history: the rows it reports are the rows in the table, over the days asked" and "summary counts the demo rows by priority and event type, and the counts add up to the table" | admin |
-| Admin endpoint: `analytics` and `parity` | `/admin?cmd=analytics`, `?cmd=parity` | `tests/admin.spec.js` "analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds" and "parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live" | admin |
+| Admin endpoint: `analytics` and `parity` | `/admin?cmd=analytics`, `?cmd=parity` | `tests/admin.spec.js` "analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds", "parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live" and "parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers" | admin |
 | Admin endpoint: `rosters` and `journal` | `/admin?cmd=rosters`, `?cmd=journal` | `tests/admin.spec.js` "rosters returns the three rosters with the members the gateway holds, and the seven people" and "journal reads the events back through the profile: the count is what the journal holds" | admin |
 | Import the project zip on a blank gateway | Config, Projects, Import Project | `tools/import-project.js` (exits 1 unless the project is then in the Projects list under exactly its name, so a dropped import fails; an overwrite of a project already listed cannot be told apart by the list); every suite is then run on what it imported, and `tests/lib/load.sh` is how | import |
 | The import tool fails when the import did not happen | `tools/import-project.js` | `tests/import.spec.js` "a good zip imports, the tool says so and exits 0, and the project is on the gateway", "a corrupt zip is not an import: the tool exits non-zero and nothing is on the gateway" and "a longer name already listed does not stand in for the one imported (exact match)" | import-check |
@@ -172,7 +172,7 @@ gateway's copy of the project (the file edited in the running gateway's project 
 through the probe; for the Edge-build rows, in the working tree, because that build is made by `package.sh`), the
 named test was watched to fail, the file was put back, the gateway's copy was checked byte for byte against what it
 was before the break, and the test was run again and passed. `tests/lib/break.sh` does one; `break-all.sh`,
-`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh` and `break-round5.sh` hold the list, and
+`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh`, `break-round5.sh` and `break-round6.sh` hold the list, and
 `tests/lib/matches-repo.sh` checks the gateway's copy against a fresh `package.sh` build of the repo.
 
 
@@ -290,5 +290,19 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Admin: parity ignores the end time it is given | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
 | Plant: the Alarm Status table is given a filter that matches nothing (rows waited for as active) | Acknowledge on the Alarm Status table acknowledges only the selected alarm |
 | Setup: a demo user's password is redrawn on a run of three, not four (`roster/code.py`, run under CPython) | test_a_run_of_three_is_kept |
+| Admin: parity freezes nothing (the end is reported, not used) | parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers |
+| Admin: the KPI acknowledgement join is not bound by the end | parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers |
+| Admin: the never-acknowledged query is not bound by the end | parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers |
+| Theme picker: the sidebar keeps a 2 px scroll bar after the reload (rows 39.5 px) | picking a theme restyles the session, shows in the picker and survives a reload |
+| Every screen: the sidebar keeps a 2 px scroll bar (rows 39.5 px) | none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut |
 
-112 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+117 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+
+**Layout assertions wait for the page to settle.** `settled` in `tests/lib/gw.js` waits until every component's box
+and scroll size read the same four times in a row, 250 ms apart, and asserts nothing; the layout assertion follows it.
+After a reload the sidebar grows from about 378 to 394 px in under half a second, and with 38 px rows (382 px of
+content) a measurement inside that moment saw `scrolls on y: 382 > 380`: sampling the assertion for the first second
+after the reload failed 1 run in 10 on this repo's gateway, and the theme picker test failed 7 runs in 12 on the
+reviewer's. With the settle wait it passed 12 in 12 on 38 px rows. A scroll bar that lasts still fails (the two
+"keeps a 2 px scroll bar" rows above). At 36 px rows (the current Nav) the content fits during the grow, and the same
+sampling passed 10 in 10.
