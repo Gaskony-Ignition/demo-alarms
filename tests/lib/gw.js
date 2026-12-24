@@ -28,7 +28,9 @@ async function getJson(url, params) {
   const u = new URL(url);
   if (url === PROBE) { u.searchParams.set('provider', PROVIDER); u.searchParams.set('journal', JOURNAL); }
   for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, v);
-  const headers = {};
+  // A fresh connection for every call: the gateway closes idle keep-alive sockets (a spec that waits a minute on a
+  // dialog then fails its next fetch with "fetch failed" on the dead one).
+  const headers = { Connection: 'close' };
   if (url === PROBE) {
     // the probe requires the gateway's Administrator login (HTTP Basic)
     if (!process.env.IGN_ADMIN_PASSWORD) throw new Error('IGN_ADMIN_PASSWORD is not set: the probe answers only to the gateway administrator');
