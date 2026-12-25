@@ -295,8 +295,10 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Admin: the never-acknowledged query is not bound by the end | parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers |
 | Theme picker: the sidebar keeps a 2 px scroll bar after the reload (rows 39.5 px) | picking a theme restyles the session, shows in the picker and survives a reload |
 | Every screen: the sidebar keeps a 2 px scroll bar (rows 39.5 px) | none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut |
+| Nav: the Analytics link is never lit (its class binding compares the path with `/analytics-x`) | each link opens its screen, and the page title says which |
+| Admin: journal reports one event more than it read | journal reads the events back through the profile: the count is what the journal holds |
 
-117 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+119 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
 
 **Layout assertions wait for the page to settle.** `settled` in `tests/lib/gw.js` waits until every component's box
 and scroll size read the same four times in a row, 250 ms apart, and asserts nothing; every layout assertion in
