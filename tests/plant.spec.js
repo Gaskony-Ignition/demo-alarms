@@ -293,8 +293,15 @@ describe('Acknowledge alarms', () => {
       return unacked.every((a) => r.some((x) => x[0] === a.source)) ? r : null;
     }, { within: 30000, every: 1000 });
     assert.ok(acks.length >= unacked.length);
-    // the sidebar says so
-    await g.until('the sidebar to say 0 unacknowledged', async () => (await navCounts()).unacked === 0, { within: 15000, every: 500 });
+    // The sidebar says so: its counts are the gateway's for the Water site (the session's site), read in the same poll.
+    // Not "0 unacknowledged": the scenarios keep raising knock-on alarms after the press (on the oci rig the clearwater
+    // tank's Level Low and Level Critically Low went active after it), and those are rightly unacknowledged. Both
+    // counts must agree, so a sidebar that stopped updating does not pass when a knock-on happens to match its old count.
+    await g.until('the sidebar to count the Water alarms the gateway holds', async () => {
+      const n = await navCounts();
+      const w = (await g.openAlarms()).filter((x) => g.isActive(x) && g.WATER.includes(x.area));
+      return n.active === w.length && n.unacked === w.filter(g.isUnacked).length;
+    }, { within: 15000, every: 500 });
   });
 
   test('Acknowledge on the Alarm Status table acknowledges only the selected alarm', async () => {
