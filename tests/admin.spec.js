@@ -86,10 +86,19 @@ describe('read-only commands', () => {
   });
 
   test('journal reads the events back through the profile: the count is what the journal holds', async () => {
-    const r = await g.admin('journal');
+    // Both read the last 8 hours up to now, and the plant keeps journaling (it faults at random), so a probe read made
+    // after the route can count a few more events (206 against 209 on the oci rig). Read the probe on both sides of
+    // the route and wait for a moment when the journal did not change across it; then the route must match exactly.
+    let r, count;
+    await g.until('a journal that holds still across the route call', async () => {
+      const b = (await g.probe('journalcount', { hours: '8' })).count;
+      r = await g.admin('journal');
+      count = b;
+      return b === (await g.probe('journalcount', { hours: '8' })).count;
+    }, { within: 30000, every: 500 });
     assert.equal(r.ok, true);
     assert.equal(r.journalName, 'AlarmDemo');
-    assert.equal(r.count, (await g.probe('journalcount', { hours: '8' })).count);
+    assert.equal(r.count, count);
     assert.ok(r.count > 0);
     assert.ok(r.sample.length > 0 && r.sample.length <= 5);
     // a profile that does not exist is an error, which is how it is told from an empty one

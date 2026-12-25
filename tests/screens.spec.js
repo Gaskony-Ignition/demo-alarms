@@ -64,11 +64,12 @@ describe('sidebar', () => {
     const links = [['Alarm Status', '/status', 'Alarm Status'], ['Journal', '/journal', 'Alarm Journal'], ['Alarm Metrics', '/metrics', 'Alarm Metrics'],
       ['Analytics', '/analytics', 'Alarm Analytics'], ['Notifications', '/notifications', 'Alarm Notifications'], ['People & Shifts', '/people', 'People & Shifts'],
       ['Demo Control', '/demo', 'Demo Control'], ['Setup', '/setup', 'Setup'], ['Overview', '/', 'Plant Overview']];
+    const lit = async (text) => /nav-item-active/.test(await page.locator('[data-component-path="L[0].0:1"] [class*="ad-nav-item"]', { hasText: text }).first().getAttribute('class'));
     for (const [text, path, title] of links) {
       await page.locator('[data-component-path="L[0].0:1"]').getByText(text, { exact: true }).click();
-      await g.until(`${text} to open`, async () => url() === path && (await headerTitle()) === title, { within: 10000, every: 200 });
-      // the link for the open screen is the lit one
-      assert.match(await page.locator('[data-component-path="L[0].0:1"] [class*="ad-nav-item"]', { hasText: text }).first().getAttribute('class'), /nav-item-active/);
+      // The link for the open screen is the lit one. Its class is a separate binding that lands up to about 350 ms
+      // after the URL and the title (measured on the oci rig), so it is part of what is waited for, not read after.
+      await g.until(`${text} to open with its link lit`, async () => url() === path && (await headerTitle()) === title && lit(text), { within: 10000, every: 200 });
     }
   });
 
