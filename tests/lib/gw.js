@@ -161,16 +161,23 @@ async function layoutProblems(page, { hairlineOnly = false } = {}) {
 module.exports = { JOURNAL, wipe, allAlarms, writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, settled, assert };
 
 // ---- the Setup screen ------------------------------------------------------
-// One checklist row, found by its title. The row is the deepest flex container
-// that holds the title and a button; its outer containers match too, hence .last().
+// One checklist row, found by its title. A checklist row is the flex container whose own first child is the status
+// chip; nothing else on the screen is. Matching on "a container with this text and a button" also found the Database
+// connection card above the list (same title, its own button), and before the checklist state came back from the
+// gateway the rows' titles were still empty, so the card was the only match and its title was read as the status.
 function setupRow(page, title) {
-  return page.locator('[data-component="ia.container.flex"]')
-    .filter({ has: page.locator('[data-component="ia.input.button"]') })
-    .filter({ has: page.getByText(title, { exact: true }) })
-    .last();
+  return page.locator('[data-component="ia.container.flex"]:has(> [data-component="ia.display.label"].psc-ad-chip)')
+    .filter({ has: page.getByText(title, { exact: true }) });
 }
-const rowStatus = async (page, title) => (await setupRow(page, title).locator('[data-component="ia.display.label"]').first().innerText()).trim();
-const rowDetail = async (page, title) => (await setupRow(page, title).locator('[data-component="ia.display.label"]').nth(2).innerText()).trim();
+// A row's title comes from the same state as its status, so a row that is found by its title has its status loaded:
+// wait for the row to exist rather than read whatever the page shows at a fixed time after it opened.
+async function rowLabel(page, title, n) {
+  const row = setupRow(page, title);
+  await row.waitFor({ state: 'attached', timeout: 20000 });
+  return (await row.locator('[data-component="ia.display.label"]').nth(n).innerText()).trim();
+}
+const rowStatus = (page, title) => rowLabel(page, title, 0);
+const rowDetail = (page, title) => rowLabel(page, title, 2);
 // The line beside the action buttons, where a press reports what it did.
 const busyLine = (page) => page.locator('[data-component="ia.container.flex"]')
   .filter({ has: page.getByText('Set up this gateway', { exact: true }) })
