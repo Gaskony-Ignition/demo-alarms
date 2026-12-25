@@ -13,7 +13,7 @@ A gateway timer script simulates both plants. Every alarm on screen has been
 through the real Ignition alarm pipeline: evaluation, deadband, time delay,
 priority, acknowledgement, journal, roster and schedule.
 
-**[Download the project →](https://github.com/Gaskony-Ignition/ignition-alarm-demo/releases/latest)**
+**[Download the project →](https://github.com/Gaskony-Ignition/demo-alarms/releases/latest)**
 
 **Nothing to install but Ignition.** Install a gateway from scratch, import one
 zip, press one button. No database server, no JDBC driver to find, no
@@ -85,7 +85,7 @@ standard build.
 
 1. **Import the project.** Config → Platform → Projects → Import Project,
    choose `Alarm_Demo-v<version>.zip` from the
-   [latest release](https://github.com/Gaskony-Ignition/ignition-alarm-demo/releases/latest),
+   [latest release](https://github.com/Gaskony-Ignition/demo-alarms/releases/latest),
    and give it a name.
 
 2. **Open its Setup screen and press "Set up this gateway".**

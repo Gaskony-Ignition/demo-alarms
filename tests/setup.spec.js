@@ -20,7 +20,7 @@ const TIMER_TAGS = ['Intake/RawTurbidity', 'Mixing/BatchTemperature', 'Live/Wate
 
 const reopen = async () => { if (page) await page.context().close(); page = await L.open('/setup'); };
 const status = (t) => g.rowStatus(page, t);
-const ready = (t) => g.until(`row "${t}" to read READY`, async () => (await status(t)) === 'READY', { within: 8000, every: 250 });
+const ready = (t, within = 8000) => g.until(`row "${t}" to read READY`, async () => (await status(t)) === 'READY', { within, every: 250 });
 
 before(async () => { L = await g.launch(); });
 after(async () => { await L.close(); });
@@ -121,7 +121,9 @@ describe('Setup screen, one Create button at a time, from a blank gateway', () =
   test('Create on 30 days of history writes exactly the rows it reports, spread over 30 days', async () => {
     const before_ = (await g.probe('sql', { q: 'count' })).rows[0][0];
     await g.clickCreate(page, '30 days of history');
-    await ready('30 days of history');
+    // The backfill writes about 8,800 rows and the row re-checks through the journal afterwards: on a fresh 8.3.11
+    // gateway the inserts ended at 8.2 s and the row read READY at 11.2 s, past the 8 s the other rows get.
+    await ready('30 days of history', 30000);
     const reported = Number((await g.busyLine(page).innerText()).match(/(\d+) journal rows written/)[1]);
     const after_ = (await g.probe('sql', { q: 'count' })).rows[0][0];
     assert.ok(reported >= 100, `reported ${reported}`);
