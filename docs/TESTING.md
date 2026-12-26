@@ -172,7 +172,7 @@ gateway's copy of the project (the file edited in the running gateway's project 
 through the probe; for the Edge-build rows, in the working tree, because that build is made by `package.sh`), the
 named test was watched to fail, the file was put back, the gateway's copy was checked byte for byte against what it
 was before the break, and the test was run again and passed. `tests/lib/break.sh` does one; `break-all.sh`,
-`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh`, `break-round5.sh` and `break-round6.sh` hold the list, and
+`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh`, `break-round5.sh`, `break-round6.sh` and `break-edge-setup.sh` hold the list, and
 `tests/lib/matches-repo.sh` checks the gateway's copy against a fresh `package.sh` build of the repo.
 
 
@@ -253,6 +253,11 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Edge: the journal route reads a profile called AlarmDemo | Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal |
 | Edge: the install step does not switch Edge to Perspective | the install step on Edge (the admin route, since no session opens until Perspective is on) sets everything up |
 | Edge: Setup offers a Rebuild button | the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered |
+| Edge Setup: the Journal tables row is renamed | the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered |
+| Edge Setup: the Create buttons are renamed | the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered |
+| Edge Setup: the Rebuild button is renamed | the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered |
+| Edge Setup: the connection box is renamed | the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered |
+| Edge Setup: the database parts are offered on Edge | the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered |
 | Overview: the area chips count two alarms for each one | Overview: each area says how many alarms it has, the active-alarm table lists them, and the numbers are the live tags |
 | Overview: the chlorine residual tile shows the pH | Overview: each area says how many alarms it has, the active-alarm table lists them, and the numbers are the live tags |
 | Alarm Metrics: the area cards count two alarms of a priority for each one | Alarm Metrics: each area card counts the active and unacknowledged alarms and the priorities, for the selected site |
