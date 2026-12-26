@@ -19,7 +19,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SSH_HOST=docker-server
+SSH_HOST=ignition-vm
 CONTAINER="${CONTAINER:?set CONTAINER to the dev gateway container name}"
 GW=testbed
 # The Ignition toolkit plugin.
