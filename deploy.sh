@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generate, ship and scan the AlarmDemo project on the docker-server maker gateway.
+# Generate, ship and scan the AlarmDemo project on the maker gateway on the Ignition VM.
 #
 #   ./deploy.sh
 #
@@ -19,7 +19,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SSH_HOST=docker-server
+SSH_HOST=ignition-vm
 CONTAINER="${CONTAINER:?set CONTAINER to the dev gateway container name}"
 GW=testbed
 # The Ignition toolkit plugin.

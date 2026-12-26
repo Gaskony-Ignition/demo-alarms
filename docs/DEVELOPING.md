@@ -82,7 +82,7 @@ because `exec` otherwise runs as the unprivileged `ignition` user and fails
 with "Operation not permitted" — which looks like the copy worked, because it
 did.
 
-Target gateway is the dev gateway on the docker server, toolkit alias
+Target gateway is the dev gateway on the Ignition VM (`ignition-maker`), toolkit alias
 `testbed`. Everything else about it lives in the toolkit's credentials file.
 
 **`deploy.sh` ships project resources and runs one project scan, and that is
