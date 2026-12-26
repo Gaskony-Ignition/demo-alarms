@@ -21,7 +21,9 @@ tar -C "$tmp/edge" -cf - . | docker exec -i -u root "$C" tar -C $D/Edge -xf -
 # Edge runs exactly one project, so the probe goes inside it as one more WebDev resource (Edge refuses a second
 # project): it answers at /system/webdev/Edge/probe, which the specs reach with PROBE_PROJECT=Edge.
 tar -C "$HERE/tests/probe/com.inductiveautomation.webdev/resources" -cf - probe | docker exec -i -u root "$C" tar -C $D/Edge/com.inductiveautomation.webdev/resources -xf -
-docker exec -u root "$C" chown -R ignition:ignition $D/Edge
+# $D as well: a gateway that has never had a project has no projects folder, so the mkdir above made it as root, and the
+# gateway then faults at start ("unable to create resource dir").
+docker exec -u root "$C" sh -c "chown ignition:ignition $D && chown -R ignition:ignition $D/Edge"
 docker restart "$C" >/dev/null
 for _ in $(seq 1 60); do
   [ "$(curl -s "$URL/StatusPing" | grep -c RUNNING)" = 1 ] && curl -s "$URL/system/webdev/Edge/admin?cmd=version" | grep -q '"ok":true' && break

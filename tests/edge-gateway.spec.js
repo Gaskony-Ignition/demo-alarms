@@ -58,12 +58,21 @@ describe('Ignition Edge', () => {
     for (const t of ['Edge visualization module', 'WebDev module', 'Tag provider', 'Plant tags', 'Shift schedules', 'People', 'On-call rosters']) {
       assert.equal(await g.rowStatus(page, t), 'READY', t);
     }
-    // on Edge these rows say what Edge does instead, and none has a Create button
+    // on Edge these rows say what Edge does instead, and none has a Create button. The page keeps an unoffered control in
+    // the DOM with display: none, so each must be found once and hidden: isVisible() alone is also false for a control
+    // or a row that is missing or renamed.
+    const notOffered = async (locator, what) => {
+      assert.equal(await locator.count(), 1, `${what}: found on the page once`);
+      assert.equal(await locator.isVisible(), false, `${what}: not offered on Edge`);
+    };
     for (const t of ['Database connection', 'Journal tables', 'Alarm journal profile', '30 days of history']) {
-      assert.equal(await g.setupRow(page, t).getByText('Create', { exact: true }).isVisible(), false, `${t} has no Create`);
+      const row = g.setupRow(page, t);
+      assert.equal(await row.count(), 1, `the ${t} row is on the page once`);
+      assert.equal(await row.isVisible(), true, `the ${t} row is showing`);
+      await notOffered(row.getByText('Create', { exact: true }), `Create on the ${t} row`);
     }
-    assert.equal(await page.getByText('Rebuild 30-day history', { exact: true }).isVisible(), false);
-    assert.equal(await page.getByPlaceholder('database connection name').isVisible(), false);
+    await notOffered(page.getByText('Rebuild 30-day history', { exact: true }), 'Rebuild 30-day history');
+    await notOffered(page.getByPlaceholder('database connection name'), 'the database connection name box');
     await g.settled(page);
     assert.deepEqual(await g.layoutProblems(page), []);
   });
