@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generate, ship and scan the AlarmDemo project on the docker-server maker gateway.
+# Generate, ship and scan the AlarmDemo project on the maker gateway on the Ignition VM.
 #
 #   ./deploy.sh
 #
