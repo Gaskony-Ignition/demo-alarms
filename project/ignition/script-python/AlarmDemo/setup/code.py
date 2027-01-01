@@ -617,7 +617,8 @@ def _peopleFix(force=False):
 	if not _hasAlarmNotification():
 		AlarmDemo.roster.ensureSchedules()
 		AlarmDemo.roster.ensureUsers()
-		AlarmDemo.roster.applyDefaultSchedules()
+		if force:
+			AlarmDemo.roster.applyDefaultSchedules()
 		return (u"shift schedules and people created; rosters skipped - %s"
 				% ALARM_NOTIFICATION_MISSING)
 	result = AlarmDemo.roster.setup(force)

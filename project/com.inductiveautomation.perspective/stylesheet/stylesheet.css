@@ -1116,6 +1116,11 @@ html { color-scheme: light dark; }
     height: 0 !important; max-height: 0 !important;
   }
 
+  /* Setup: with its subtitle hidden the database card needs only its heading and one row of controls, and the
+     download row only its two lines. The height goes to the checklist, which must not scroll. */
+  .psc-ad-db-card  { flex-basis: 78px !important; }
+  .psc-ad-download { padding: 3px 9px !important; }
+
   /* The mimic's stat tiles. These two move TOGETHER or not at all: the row
      is only tall enough for the smaller figure, and a 24px value in a 66px
      tile is clipped across the top of its own digits. */
