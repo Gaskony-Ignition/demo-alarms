@@ -585,8 +585,7 @@ describe('area selectors and Shelve', () => {
     await reopen('/status');
     const table = page.locator('[data-component="ia.display.alarmstatustable"]');
     const target = 'Intake / Raw Water Pump 2 / Motor Fault';
-    await g.until('the alarm listed', async () => (await table.innerText()).includes(target), { within: 15000, every: 500 });
-    await table.getByText(target, { exact: true }).first().locator("xpath=ancestor::*[.//input[@type='checkbox']][1]").locator(':scope > *').first().click();
+    await g.selectAlarm(table, [target], target, /Shelve/);
     await table.getByRole('button', { name: /Shelve/ }).click();
     await page.getByText('5 minutes', { exact: true }).click();
     await g.until('the gateway to hold it shelved', async () => {

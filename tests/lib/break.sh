@@ -58,4 +58,5 @@ if diff -r "$W/before" "$W/after" -x '*.broken' >/dev/null; then same=identical;
 out2=$(run); rc2=$?
 fails=$(echo "$out1" | grep -E '^\s*not ok|^FAIL' | head -3 | sed 's/^ *//' | paste -sd'|')
 echo "BREAK-CHECK [$label] broken: test $([ $rc1 -ne 0 ] && echo FAILED || echo PASSED-UNEXPECTEDLY) ($fails) | restored: gateway copy $same | rerun: $([ $rc2 -eq 0 ] && echo passed || echo FAILED)"
+[ $rc2 -eq 0 ] || echo "$out2" | grep -E -A12 '^\s*not ok|^FAIL' | head -40 >&2   # why the rerun failed
 [ $rc1 -ne 0 ] && [ "$same" = identical ] && [ $rc2 -eq 0 ]

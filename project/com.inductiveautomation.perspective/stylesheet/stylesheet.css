@@ -818,6 +818,8 @@ html { color-scheme: light dark; }
 
 /* compact variant for in-card toggles */
 .psc-ad-btn-sm { font-size: 12px; padding: 0 10px; }
+/* The download row's button, as wide as the Create buttons above it. */
+.psc-ad-download .psc-ad-btn { min-width: 94px; }
 
 /* priority cell with colour switched off - plain text, no chip */
 .psc-ad-plain-cell { color: var(--ink); font-size: 12.5px; }
@@ -1119,7 +1121,7 @@ html { color-scheme: light dark; }
   /* Setup: with its subtitle hidden the database card needs only its heading and one row of controls, and the
      download row only its two lines. The height goes to the checklist, which must not scroll. */
   .psc-ad-db-card  { flex-basis: 78px !important; }
-  .psc-ad-download { padding: 3px 9px !important; }
+  .psc-ad-download { padding: 6px 9px !important; }
 
   /* The mimic's stat tiles. These two move TOGETHER or not at all: the row
      is only tall enough for the smaller figure, and a 24px value in a 66px

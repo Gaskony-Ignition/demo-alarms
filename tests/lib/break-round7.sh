@@ -9,7 +9,7 @@ V=com.inductiveautomation.perspective/views/AlarmDemo
 S=ignition/script-python/AlarmDemo
 if [ "${GROUP:-1}" = 1 ]; then
 b --label 'Download: the script does not ask whether the visitor is signed in' --file ignition/script-python/projectdownload/code.py --old 'if not session.props.auth.authenticated:' --new 'if False:' --spec tests/setup.spec.js --name 'signed out it asks'
-b --label 'Download: the row is taller and the checklist scrolls' --file com.inductiveautomation.perspective/stylesheet/stylesheet.css --old '.psc-ad-download { padding: 3px 9px' --new '.psc-ad-download { padding: 30px 9px' --spec tests/setup.spec.js --name 'signed out it asks'
+b --label 'Download: the row is taller and the checklist scrolls' --file com.inductiveautomation.perspective/stylesheet/stylesheet.css --old '.psc-ad-download { padding: 6px 9px' --new '.psc-ad-download { padding: 30px 9px' --spec tests/setup.spec.js --name 'signed out it asks'
 b --label 'Setup: the rows are 34 px and a blank gateway scrolls' --file $V/Setup/view.json --old '"basis": "28px"' --new '"basis": "34px"' --spec tests/setup.spec.js --name 'one Create button at a time'
 b --label 'Setup: Create puts everyone back on the original shifts' --file $S/roster/code.py --old 'applyDefaultSchedules() if force else {}' --new 'applyDefaultSchedules()' --spec tests/setup.spec.js --name 'Create on People'
 b --label 'Setup: Create rewrites rosters that are there' --file $S/roster/code.py --old '			if name in have and not force:' --new '			if False:' --spec tests/setup.spec.js --name 'Create on People'

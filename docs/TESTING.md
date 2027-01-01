@@ -207,7 +207,9 @@ gateway's copy of the project (the file edited in the running gateway's project 
 through the probe; for the Edge-build rows, in the working tree, because that build is made by `package.sh`), the
 named test was watched to fail, the file was put back, the gateway's copy was checked byte for byte against what it
 was before the break, and the test was run again and passed. `tests/lib/break.sh` does one; `break-all.sh`,
-`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh`, `break-round5.sh`, `break-round6.sh` and `break-edge-setup.sh` hold the list, and
+`break-more.sh`, `break-edge.sh`, `break-round2.sh`, `break-round3.sh`, `break-round4.sh`, `break-round5.sh`, `break-round6.sh`,
+`break-round7.sh`, `break-round7-edge.sh` and `break-edge-setup.sh` hold the list, `break-suites.sh` does the suites that take a zip and bring up
+their own gateways, and
 `tests/lib/matches-repo.sh` checks the gateway's copy against a fresh `package.sh` build of the repo.
 
 
@@ -270,10 +272,10 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Analytics: the 7 days button selects 24 hours | each Analytics window button recounts the activations over that window, for the selected site |
 | Journal: the 7 days button selects 24 hours | each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly |
 | Alarm Status: Priority only selects Whole row | Whole row and Priority only recolour the Alarm Status table and hold on the Journal |
-| People: a shift button puts the person on Always | each shift button puts that person on that Ignition schedule |
+| People: a shift button puts the person on Always | each shift button of each of the seven people puts that person on that Ignition schedule |
 | Escalation rules: the button opens nothing | opens from /people with the five priorities and who each notifies, and closes |
-| Notifications: x removes nobody | x removes a person from a roster and + adds one, on the gateway |
-| Notifications: + adds nobody | x removes a person from a roster and + adds one, on the gateway |
+| Notifications: x removes nobody | Operations: x removes a person from the roster and + adds one, on the gateway, and no other roster changes |
+| Notifications: + adds nobody | Operations: x removes a person from the roster and + adds one, on the gateway, and no other roster changes |
 | Theme picker: bound to a property the session ignores | picking a theme restyles the session, shows in the picker and survives a reload |
 | People & Shifts: the people card floor goes back to 300 px (a hairline scroll bar at 1366x640) | none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut |
 | Schedules: Night Shift is made all day | Create on Shift schedules makes the schedules, the seven people and the three rosters |
@@ -307,7 +309,7 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Journal: the table is given every area of both sites | each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly |
 | Journal: the 30 days button selects 24 hours | each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly |
 | Admin: journal analytics count each bundle of a live alarm twice (parity, settled) | parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live |
-| Roster edits: the reader finds no roster | x removes a person from a roster and + adds one, on the gateway |
+| Roster edits: the reader finds no roster | Operations: x removes a person from the roster and + adds one, on the gateway, and no other roster changes |
 | Probe: wipe does not look for other projects | wipe refuses, and nothing the demo has is deleted |
 | Probe: the resource does not require a login | it answers nobody without the administrator login |
 | Probe: write accepts any provider | it writes only the demo's own providers |
@@ -338,8 +340,34 @@ was before the break, and the test was run again and passed. `tests/lib/break.sh
 | Nav: the Analytics link is never lit (its class binding compares the path with `/analytics-x`) | each link opens its screen, and the page title says which |
 | Admin: journal reports one event more than it read | journal reads the events back through the profile: the count is what the journal holds |
 | Sidebar: the unacknowledged count counts acknowledged alarms too | Acknowledge all on Demo Control acknowledges every alarm on both sites and journals each acknowledgement |
+| Download: the script does not ask whether the visitor is signed in | signed out it asks for a sign-in and gives no file; signed in it gives the project, and the page never scrolls, sidebar open or shut |
+| Download: the row is taller and the checklist scrolls | signed out it asks for a sign-in and gives no file; signed in it gives the project, and the page never scrolls, sidebar open or shut |
+| Setup: the rows are 34 px and a blank gateway scrolls | a blank gateway shows every row MISSING with a Create button |
+| Setup: Create puts everyone back on the original shifts | Create on People brings back a deleted person on their own shift; nobody else is moved, by it, by Create on rosters or by Set up this gateway |
+| Setup: Create rewrites rosters that are there | Create on People brings back a deleted person on their own shift; nobody else is moved, by it, by Create on rosters or by Set up this gateway |
+| Setup: a new person is put on Always | Create on People brings back a deleted person on their own shift; nobody else is moved, by it, by Create on rosters or by Set up this gateway |
+| Setup: a connection of another engine is not recognised | Create on Database connection leaves another engine's connection alone and makes a SQLite one beside it |
+| Setup without Alarm Notification: Create puts everyone back on the original shifts (`setup/code.py`, run under CPython) | test_without_the_module_create_does_not_reset_shifts |
+| verify-setup: the WebDev row is renamed | FAIL rows absent are exactly [Edge visualization module] |
+| layout-check: the people card floor is 300 px (a hairline scroll bar) | FAIL sidebar open /people, and sidebar collapsed |
+| theme-check: a theme in the picker that the gateway does not have | theme-check: FAILED, its stylesheet never loaded |
+| Header: Manufacturing on the People & Shifts screen selects Water | the site buttons work from all nine screens: the sidebar names the site and the pressed button is lit |
+| Header: the banner does not name the scenario | the banner names the running scenario of the selected site, and the chips count its active alarms by priority |
+| Header: the High chip counts Medium alarms | the banner names the running scenario of the selected site, and the chips count its active alarms by priority |
+| Rail: the Alarm Metrics icon opens the Journal | the icons of the collapsed rail open their screens too |
+| Journal: Whole row leaves the rows bare | Whole row and Priority only recolour the Alarm Status table and hold on the Journal |
+| People: the Night button of the sixth person moves the fifth | each shift button of each of the seven people puts that person on that Ignition schedule |
+| Notifications: x on Maintenance writes Operations | Maintenance: x removes a person from the roster and + adds one, on the gateway, and no other roster changes |
+| Notifications: + on Management adds to Maintenance | Management: x removes a person from the roster and + adds one, on the gateway, and no other roster changes |
+| Edge: the Journal table reads a profile Edge does not have | Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them |
+| Edge: Reset rosters and shifts does not force | a shift button, a roster x and Reset rosters and shifts work on Edge |
+| download: the script does not ask whether the visitor is signed in | the signed-out checks of the download suite |
+| edge-download: the file is not the project | signed out the row asks for a sign-in; signed in it gives the Edge build that is running, and the page does not scroll |
+| upgrade: the new version resets rosters and shifts when it starts | the new version goes in over it and every one of them is still there |
+| upgrade: the new version does not read the chosen connection | its Setup finds nothing to do, changes none of them, and offers the download |
+| upgrade-edge: the new version resets rosters and shifts when it starts | the new version goes in over it and every one of them is still there |
 
-120 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
+151 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
 
 **Waits are for conditions.** A page is open once its title has arrived from the gateway (`live`), and is measured once
 it is still: `settled` waits until every component's box and scroll size read the same four times in a row, 250 ms apart,

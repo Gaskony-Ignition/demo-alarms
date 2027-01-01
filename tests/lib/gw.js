@@ -143,6 +143,35 @@ async function layoutProblems(page, { hairlineOnly = false } = {}) {
 
 module.exports = { JOURNAL, wipe, allAlarms, writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, settled, assert };
 
+// ---- the stock Alarm Status table --------------------------------------------
+// Tick the row of one active alarm, once `listed` (display paths) are all on the table as active and unacknowledged, and
+// wait for the button that acts on it to be enabled.
+// The rows must be the alarms that are active now: until the table refreshes it can still show the earlier Cleared,
+// Acknowledged event of the same alarm (quietPlant cleared and acknowledged it), and a row picked there is replaced, with
+// its selection, a moment later. The table also rebuilds its rows whenever the alarm set changes, and a rebuild drops the
+// selection: the plant's own filter backwash alarms come and go, so click only after the set has held still.
+async function selectAlarm(table, listed, path, button) {
+  const rows = () => table.locator('.ia_table__body__row').evaluateAll((xs) => xs.map((x) => x.innerText.replace(/\s*\n\s*/g, ' | ')));
+  await until('the rows on the table, active and unacknowledged', async () => {
+    const r = await rows();
+    return listed.every((n) => r.some((x) => x.includes(n) && x.includes('Active, Unacknowledged')));
+  }, { within: 15000, every: 500 });
+  let held = { key: '', since: 0 };
+  await until('the alarm set to hold still for 4 s', async () => {
+    const key = (await openAlarms()).map((x) => x.source + x.state).sort().join('|');
+    if (key !== held.key) held = { key, since: Date.now() };
+    return Date.now() - held.since >= 4000;
+  }, { within: 90000, every: 500 });
+  // the checkbox is drawn by the first cell of the row; the input itself is not clickable
+  const row = table.locator('.ia_table__body__row').filter({ hasText: path }).filter({ hasText: 'Active, Unacknowledged' }).first();
+  await row.locator(':scope > *').first().click();
+  const act = table.getByRole('button', { name: button });
+  // the button enables when a row is selected; say what the alarms and the table were if it does not
+  await until(`the row to be selected (${button} enabled)`, async () => act.isEnabled(), { within: 5000, every: 250 })
+    .catch(async (e) => { throw new Error(`${e.message}; alarms ${JSON.stringify((await openAlarms()).map((x) => [x.source, x.state]))}; table ${(await table.innerText()).replace(/\n+/g, ' | ').slice(0, 500)}; checked ${await table.locator('input[type=checkbox]:checked').count()} of ${await table.locator('input[type=checkbox]').count()}`); });
+}
+Object.assign(module.exports, { selectAlarm });
+
 // ---- the Setup screen ------------------------------------------------------
 // One checklist row, found by its title. A checklist row is the flex container whose own first child is the status
 // chip; nothing else on the screen is. Matching on "a container with this text and a button" also found the Database
