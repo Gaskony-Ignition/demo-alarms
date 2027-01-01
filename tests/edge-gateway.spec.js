@@ -127,6 +127,7 @@ describe('Ignition Edge', () => {
   test('Notifications routes the alarms that are active on Edge, and the journal route reads Edge\'s own journal', async () => {
     await raisePumps();
     await reopen('/notifications');
+    await button('Water Treatment').click();
     // the live routing table lists every active alarm with the roster it goes to
     await g.until('the routing table to list the pump faults', async () => /High Lift Pump 1[\s\S]*Motor Fault/.test(await page.locator('body').innerText()) && /Raw Water Pump 2[\s\S]*Motor Fault/.test(await page.locator('body').innerText()), { within: 20000, every: 500 });
     const j = await g.admin('journal');
@@ -138,6 +139,7 @@ describe('Ignition Edge', () => {
   test('Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them', async () => {
     await raisePumps();
     await reopen('/status');
+    await button('Water Treatment').click();
     const faults = (t) => /High Lift Pump 1 \/ Motor Fault/.test(t) && /Raw Water Pump 2 \/ Motor Fault/.test(t);
     await g.until('both faults on the status table', async () => faults(await page.locator('[data-component="ia.display.alarmstatustable"]').innerText()), { within: 20000, every: 500 });
     await reopen('/journal');

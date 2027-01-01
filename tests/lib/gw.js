@@ -248,11 +248,15 @@ async function quietPlant() {
     'Chemical/ChlorineResidual': 1.05, 'Intake/RawTurbidity': 8.0, 'Packaging/OEE': 87.0, 'Mixing/BatchTemperature': 22.5 };
   for (const f of FAULTS) w[f] = false;
   // The plant also breaks down at random (a fault or a jam every few minutes), so the faults are cleared again on
-  // every pass rather than once.
-  await until('nothing to be waiting for acknowledgement', async () => {
+  // every pass rather than once. And its tick reads the tags, works, and writes them back: one that was under way when a
+  // pass wrote puts a fault back, whose alarm is then acknowledged and never clears, so a test that raises it again waits
+  // for a new alarm that cannot come. So the plant is quiet when, a second after a pass, every fault is still clear.
+  let passes = 0;
+  await until('the faults to stay clear and nothing to be waiting for acknowledgement', async () => {
+    const stayed = passes++ > 0 && Object.values(await tagValues(FAULTS)).every((t) => t.value === false);
     await writeTags(w);
     await probe('ackall');
-    return (await openAlarms()).filter(isUnacked).length === 0;
+    return stayed && (await openAlarms()).filter(isUnacked).length === 0;
   }, { within: 30000, every: 1000 });
 }
 Object.assign(module.exports, { setUpState, ensureSetUp, quietPlant, FAULTS });
