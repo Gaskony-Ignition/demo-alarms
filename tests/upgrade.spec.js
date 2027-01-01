@@ -74,7 +74,10 @@ describe(`upgrade from ${process.env.UPGRADE_FROM} on ${EDGE ? 'Ignition Edge' :
     execFileSync('bash', ['-c', process.env.UPGRADE_CMD], { stdio: ['ignore', 'ignore', 'inherit'] });
     await g.until('the new version to answer', async () => (await g.admin('version').catch(() => ({}))).version !== process.env.UPGRADE_FROM, { within: 60000, every: 500 });
     assert.ok((await g.admin('version')).version, 'a version');
-    await g.until('the plant to run', async () => (await g.tagValue('Intake/RawTurbidity')).good, { within: 60000, every: 500 });
+    // the new version's own timer has run, several times: a value it writes each second has moved and moved again
+    for (let i = 0, was = null; i < 4; i++) {
+      await g.until('the plant to run', async () => { const t = await g.tagValue('Intake/RawTurbidity'); const moved = t.good && t.value !== was; if (moved) was = t.value; return moved; }, { within: 60000, every: 250 });
+    }
     assert.deepEqual(await choices(), changed);
     if (!EDGE) assert.ok((await rows()) >= before_, 'no history was lost');
   });
