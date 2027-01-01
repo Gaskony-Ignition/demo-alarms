@@ -6,10 +6,10 @@ Work branch: `cloud/next-340`. Release candidate (at the end): `cloud/rc-3.4.0`.
 
 ## Resume
 
-- State: the download row is on Setup in both editions. The test inventory is checked against the code and filled in, the
+- State: every suite passed at 8be4f71, and both 3.4.0 zips are built from it.
   fixed waits are replaced, and the docs, changelog and screenshots are for 3.4.0.
-- Running: every break-check list again, on `cloud/next-340` at d2207c9.
-- Next: the whole gate at one commit, then the release candidate branch with both zips, `dist/SHA256`, `gate/GATE.md`
+- Running: the release zips through the download and upgrade suites, and the new break-checks once more.
+- Next: the release candidate branch with both zips, `dist/SHA256`, `gate/GATE.md`
   and the break records.
 - How to run it: `docs/TESTING.md`. `tests/lib/load.sh` and `tests/lib/load-edge.sh` load the two gateways; `download`,
   `edge-download`, `upgrade` and `upgrade-edge` bring up their own. Suites on different gateways can run at the same
