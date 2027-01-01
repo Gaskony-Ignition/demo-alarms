@@ -4,9 +4,18 @@
 // The page is live: the gateway has sent this page's title, which is a binding, so the session is up and its bindings
 // are being answered. The header's title label is the first thing on every screen. (Ignition's "No Connection to
 // Gateway" strip stays in the page, slid out of sight, when there is a connection: its text says nothing.)
+// Views inside the page arrive one by one after it, so it is open once the number of components has stopped growing.
 async function live(page, { timeout = 60000 } = {}) {
   await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout });
   await page.waitForFunction(() => document.querySelector('[data-component-path="C.0:0:0"]')?.innerText.trim(), null, { timeout });
+  let last = -1, same = 0;
+  for (const deadline = Date.now() + timeout; same < 5;) {
+    const now = await page.locator('[data-component-path]').count();
+    same = now === last ? same + 1 : 0;
+    last = now;
+    if (Date.now() > deadline) throw new Error(`timed out after ${timeout} ms waiting for the page's views to arrive`);
+    await new Promise((r) => setTimeout(r, 100)); // the sampling interval: this one measures time
+  }
 }
 
 // Every component's box and scroll size read the same `samples` times in a row, `every` ms apart.

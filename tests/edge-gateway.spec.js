@@ -96,7 +96,7 @@ describe('Ignition Edge', () => {
     await reopen('/analytics');
     const total = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     await button('8 hours').click();
     await g.until('the tile to equal the journal (Water, 8 h)', async () => (await total()) === (await g.probe('journalacts', { hours: '8', areas: g.WATER.join(',') })).activations && (await total()) >= 2, { within: 30000, every: 1000 });

@@ -181,12 +181,11 @@ function setupRow(page, title) {
   return page.locator('[data-component="ia.container.flex"]:has(> [data-component="ia.display.label"].psc-ad-chip)')
     .filter({ has: page.getByText(title, { exact: true }) });
 }
-// A row's title comes from the same state as its status, so a row that is found by its title has its status loaded:
-// wait for the row to exist rather than read whatever the page shows at a fixed time after it opened.
+// A row's labels are bound to the same answer from the gateway but are drawn one by one, so a row that is found by its
+// title can still have an empty status: wait for the label to have its text rather than read whatever is there.
 async function rowLabel(page, title, n) {
-  const row = setupRow(page, title);
-  await row.waitFor({ state: 'attached', timeout: 20000 });
-  return (await row.locator('[data-component="ia.display.label"]').nth(n).innerText()).trim();
+  const label = setupRow(page, title).locator('[data-component="ia.display.label"]').nth(n);
+  return until(`label ${n} of the row "${title}"`, async () => (await label.count()) === 1 && (await label.innerText()).trim(), { within: 20000, every: 100 });
 }
 const rowStatus = (page, title) => rowLabel(page, title, 0);
 const rowDetail = (page, title) => rowLabel(page, title, 2);

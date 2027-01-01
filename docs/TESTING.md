@@ -221,7 +221,7 @@ their own gateways, and
 | Setup: journal profile writes to the wrong datasource | Create on Alarm journal profile makes a profile writing to the demo database |
 | Setup: history rebuilt over 7 days, not 30 | Create on 30 days of history writes exactly the rows it reports, spread over 30 days |
 | Setup: database connection points at another file | Create on Database connection makes the SQLite connection |
-| Setup: rosters written as files and scanned (the original behaviour) | Create on Shift schedules makes the schedules, the seven people and the three rosters |
+| Setup: rosters are reported as made and are not | Create on Shift schedules makes the schedules, the seven people and the three rosters |
 | Setup: the one button skips the tag provider | Set up this gateway creates everything, and pressing it again changes nothing |
 | Plant: scenario tags swapped between the sites | each scenario button writes that scenario to its own site and nowhere else |
 | Plant: Storm button selects None | each scenario button writes that scenario to its own site and nowhere else |
@@ -369,10 +369,10 @@ their own gateways, and
 
 151 break-checks, none unproven. The two layout rows were proved by making the rows and lists taller, which is how those screens have broken before; the People & Shifts row is the original defect (a one-pixel scroll bar at 1366x640), put back.
 
-**Waits are for conditions.** A page is open once its title has arrived from the gateway (`live`), and is measured once
+**Waits are for conditions.** A page is open once its title has arrived from the gateway and no more of its views are arriving (`live`), and is measured once
 it is still: `settled` waits until every component's box and scroll size read the same four times in a row, 250 ms apart,
 and asserts nothing. Both are in `tools/lib/page.js`, used by the tests and the `tools/` checks. Three things measure time on
-purpose: that sampling interval, the minutes `check-gateway-writes.js` counts bytes over, and three seconds in
+purpose: those sampling intervals, the minutes `check-gateway-writes.js` counts bytes over, and three seconds in
 `tests/lib/break.sh` after a project scan, where the gateway gives no sign that the scanned scripts are in service.
 After a reload the sidebar grows from about 378 to 394 px in under half a second, and with 38 px rows (382 px of
 content) a measurement inside that moment saw `scrolls on y: 382 > 380`: sampling the assertion for the first second

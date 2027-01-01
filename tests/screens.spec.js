@@ -210,7 +210,7 @@ describe('Journal and Analytics windows', () => {
     await reopen('/analytics');
     const total = async () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     const seen = [];
     for (const site of [['Water Treatment', g.WATER], ['Manufacturing', g.MFG]]) {
@@ -514,7 +514,7 @@ describe('Overview and Alarm Metrics: what they show', () => {
     // a live value on the mimic is the tag's value
     const shown = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'CHLORINE RESIDUAL');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     await g.until('the chlorine residual tile to match the tag', async () => Math.abs((await shown()) - (await g.tagValue('Chemical/ChlorineResidual')).value) < 0.06, { within: 15000, every: 500 });
     // the other site has its own mimic
@@ -568,7 +568,7 @@ describe('area selectors and Shelve', () => {
     await reopen('/analytics');
     const total = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     const sum = (r) => Object.values(r.byPriority).reduce((a, b) => a + b, 0);
     await pick(page.locator('[data-component="ia.input.dropdown"]').nth(1), 'Intake');
