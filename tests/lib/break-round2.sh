@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Break-checks for the screen, Setup-button and Edge-gateway tests (see break.sh). Needs the standard gateway
-# (CONTAINER, default ign-test) and, for the last group, the Edge one: IGN_EDGE_CONTAINER and EDGE_URL.
+# (CONTAINER, default ign-test) and, for the last group, the Edge one: IGN_EDGE_CONTAINER and EDGE_URL. GROUP=edge runs only that.
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
 rc=0
 b() { tests/lib/break.sh "$@" || rc=1; }
 V=com.inductiveautomation.perspective/views/AlarmDemo
 S=ignition/script-python/AlarmDemo
+if [ "${GROUP:-}" != edge ]; then
 b --label 'Nav: the Journal link opens Alarm Status' --file $V/Nav/view.json --old '"page": "/journal"' --new '"page": "/status"' --spec tests/screens.spec.js --name 'each link opens'
 b --label 'Nav: the rail toggle leaves the sidebar 230 px wide' --file $V/Nav/view.json --old "'size': 230 if is_open else 62" --new "'size': 230 if is_open else 230" --spec tests/screens.spec.js --name 'rail toggle'
 b --label 'Analytics: the 7 days button selects 24 hours' --file $V/Analytics/view.json --old 'rangeHours = 168' --new 'rangeHours = 24' --spec tests/screens.spec.js --name 'Analytics window'
@@ -29,6 +30,7 @@ b --label 'Setup: Reset rosters and shifts does not force' --file $V/Setup/view.
 b --label 'Setup: Rebuild writes 3 days' --file $V/Setup/view.json --old 'AlarmDemo.backfill.run(days=30, perDay=85)' --new 'AlarmDemo.backfill.run(days=3, perDay=85)' --spec tests/setup.spec.js --name 'Rebuild 30-day'
 b --label 'verify-setup: the Setup rows are 34 px (the list scrolls at 1366x640)' --file $V/Setup/view.json --old '"basis": "28px"' --new '"basis": "34px"' --cmd 'node tools/verify-setup.js "${GATEWAY_URL:-http://localhost:8088}" AlarmDemo'
 b --label 'verify-setup: the Rebuild button is gone' --file $V/Setup/view.json --old '"text": "Rebuild 30-day history"' --new '"text": "Rebuild"' --cmd 'node tools/verify-setup.js "${GATEWAY_URL:-http://localhost:8088}" AlarmDemo'
+fi
 if [ -n "${IGN_EDGE_CONTAINER:-}" ]; then
   export CONTAINER="$IGN_EDGE_CONTAINER" PROJECT=Edge PROBE_PROJECT=Edge GATEWAY_URL="${EDGE_URL:-http://localhost:8089}" DEMO_PROJECT=Edge DEMO_PROVIDER=edge DEMO_JOURNAL=EdgeJournal
   b --label 'Edge: Acknowledge all looks for alarms in the provider AlarmDemo' --file $S/demo/code.py --old 'provider=[AlarmDemo.alarms.PROVIDER]' --new 'provider=["AlarmDemo"]' --spec tests/edge-gateway.spec.js --name 'Acknowledge all acknowledges on Edge'
