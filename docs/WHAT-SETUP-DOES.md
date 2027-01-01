@@ -32,10 +32,13 @@ the `admin` WebDev resource in the Designer and tick require-auth, or delete
 the resource — nothing on the Setup screen needs it.
 
 The Setup screen carries four buttons: **Set up this gateway** (`run()`),
-**Re-check** (`check()`), **Rebuild 30-day history** (`fix("history")`) and
-**Reset rosters and shifts** (`run(force=True)`), plus a per-row **Create** for
-a single item. Only the last two change anything a person may have edited, and
-both say so — see *force*, below.
+**Re-check** (`check()`), **Rebuild 30-day history** (`backfill.run()`) and
+**Reset rosters and shifts** (`fix("rosters", force=True)`), plus a per-row
+**Create** for a single item. Only those last two buttons change anything a
+person may have edited, and both say so — see *force*, below.
+
+The **Download this project** row at the foot of the screen changes nothing on
+the gateway: it exports the project to a signed-in user's browser.
 
 ## What it creates
 
@@ -146,9 +149,8 @@ gateway that rejects a type (no SMS Notification module, for instance) simply
 does not get that one.
 
 An existing user of the same name is left alone, except that a **blank**
-schedule is filled in. `run(force=True)` is the exception: it resets everyone
-to the shipped shift, discarding schedule changes made on the Notifications
-screen.
+schedule is filled in. Force is the exception: it resets everyone to the
+shipped shift, discarding changes made on the People & Shifts screen.
 
 ### 8. On-call rosters
 
@@ -170,15 +172,16 @@ says so; everything else still works.
 
 ### 9. Thirty days of history
 
-`_historyFix` → `AlarmDemo.backfill.run(days=30, perDay=85)`. Roughly 2,550
+`_historyFix` → `AlarmDemo.backfill.run(days=30, perDay=85)`. Roughly 8,800
 journal rows inserted into the demo's own tables, every one with a source under
 `prov:AlarmDemo:`.
 
 ## The force flag
 
-`run(force=True)` — the **Reset rosters and shifts** button — does one extra
-thing: it puts the three rosters and everyone's shift schedule back to the
-shipped design, discarding changes made on the Notifications screen. It creates
+Force — the **Reset rosters and shifts** button, or `?cmd=setup&force=1` — does
+one extra thing: it puts the three rosters and everyone's shift schedule back to
+the shipped design, discarding changes made on the Notifications and People &
+Shifts screens. It creates
 nothing new and deletes nothing else. Every other step behaves exactly as
 above.
 
@@ -233,5 +236,6 @@ grep -n "system\.config\.\|system\.user\.\|system\.tag\.configure" \
 ```
 
 That is every call in the project that changes gateway state. The `ITEMS` list
-at the bottom of `setup/code.py` is the same nine items in the same order, each
-with the check that reports it and the fix that creates it.
+at the bottom of `setup/code.py` holds the same items in the same order, after
+the Edge and WebDev rows, each with the check that reports it and the fix that
+creates it.

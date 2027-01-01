@@ -3,6 +3,38 @@
 Every change a user, an admin-endpoint caller or someone running the tools would notice. Releases are also on the
 repo's GitHub releases page. Before v3.3.0 the releases page is the only record.
 
+## v3.4.0 (01/01/2027)
+
+### Added
+
+- **Download this project**, a row at the foot of the Setup screen, on both editions. A signed-in user gets the running
+  project as a zip, with the licence and notice in it, ready for another gateway: Import Project on a standard one, the
+  project folder on Edge. Signed out, the row asks for a sign-in and nothing comes out. Every attempt is in the gateway's
+  log.
+
+### Changed
+
+- **Setup leaves people's shifts alone.** Create on the Shift schedules, People and On-call rosters rows, and Set up this
+  gateway, make what is missing and keep everyone else on the shift they are on. Only **Reset rosters and shifts** (and
+  `?cmd=setup&force=1`) puts everyone back on the original ones.
+- The Setup screen's database card and button row are a little lower on a short window, to make room for the new row.
+
+### Tools
+
+- The tools and tests wait for what the page or the gateway shows instead of for a fixed time.
+- `tools/layout-check.js` opens each screen in a session of its own, so every one of them is measured with the sidebar
+  collapsed.
+- `tools/theme-check.js` fails on a theme it cannot pick.
+- `tools/download/` holds the shared check, licence script and test of the download row, copied unchanged.
+
+### Tests and docs
+
+- New suites: `download`, `edge-download`, `upgrade` and `upgrade-edge`, each on fresh gateways of its own
+  (`tests/lib/rig.sh`).
+- Every person's shift buttons, all three rosters, the site buttons on every screen, the collapsed rail's icons, the
+  header's banner and chips, and the Journal's row colours are tested. `docs/TESTING.md` says what is not.
+- `docs/EDGE.md`: the install ends with Setup run by its address, which is what opens Edge to Perspective.
+
 ## v3.3.0 (25/12/2026)
 
 ### Fixed

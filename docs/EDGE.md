@@ -86,24 +86,45 @@ inserts an event.
 ## Installing
 
 **There is no project import UI on Edge.** Unzip the Edge build over Edge's own
-project folder, chown it to the gateway user, and run a project scan:
+project folder, give it to the gateway's user, and restart the gateway so it
+takes the project in:
 
 ```
 unzip -q Alarm_Demo_Edge-v<version>.zip -d ./edge-project
+docker exec -u root <container> mkdir -p /usr/local/bin/ignition/data/projects/Edge
 tar -C ./edge-project -cf - . | docker exec -i -u root <container> \
   tar -C /usr/local/bin/ignition/data/projects/Edge -xf -
+docker exec -u root <container> chown ignition:ignition /usr/local/bin/ignition/data/projects
 docker exec -u root <container> \
   chown -R ignition:ignition /usr/local/bin/ignition/data/projects/Edge
+docker restart <container>
 ```
 
-Then press **Set up this gateway** on the Setup screen. On a fresh Edge gateway
-that turns all nine rows green in one press — the four database-shaped rows
-report what Edge does instead rather than going red, and none of them offers a
-button, because the platform would refuse the create.
+Then run Setup **by its address**, not from its screen. A fresh Edge gateway is
+set to Vision and opens no Perspective session, the Setup screen included,
+until Setup itself has changed that:
+
+```
+curl 'http://<edge-gateway>/system/webdev/Edge/admin?cmd=setup'
+```
+
+After that the Setup screen opens with every row green. The four
+database-shaped rows report what Edge does instead rather than going red, and
+none of them offers a button, because the platform would refuse the create.
+
+An upgrade is the same unzip over the same folder. What people changed (shifts,
+rosters, the running scenario) is on the gateway, not in the project, and stays.
 
 The build assumes Edge's provider is called `edge`, which is the name it ships
 with. If a site renamed theirs, either rename it back or rebuild with a
 different `EDGE_PROVIDER` in `package.sh`.
+
+## Downloading it from a running Edge gateway
+
+The **Download this project** row on the Setup screen works on Edge. A signed-in
+user gets `Edge-v<version>.zip`, named for the project, which Edge always calls
+`Edge`. It is the Edge build, and it goes into another Edge gateway the way
+*Installing* above says; a standard gateway needs the standard zip.
 
 ## Proving the two implementations agree
 
@@ -129,8 +150,9 @@ Python.
 ## The test rigs
 
 `dockers/edge/` and `dockers/standard/` are throwaway gateways for exactly this.
-Both use the same image; the **edition is chosen at commissioning** and there
-is no environment variable for it, so `tools/commission.js` presses the button:
+Both use the same image; the **edition is chosen at commissioning**, where
+`tools/commission.js` presses the button (the image's `IGNITION_EDITION`
+variable chooses it without the wizard, which is how the test suites do it):
 
 ```
 docker compose -f dockers/edge/docker-compose.yml up -d

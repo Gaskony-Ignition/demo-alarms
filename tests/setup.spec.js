@@ -349,8 +349,8 @@ describe('Setup screen, the download row', () => {
     await reopen();
     const files = [];
     page.on('download', (d) => files.push(d));
-    await g.until('the row to ask for a sign-in', async () => /Sign in to download this project\./.test(await row().innerText()), { within: 10000, every: 200 });
-    assert.match(await row().innerText(), /Import it under Projects on another gateway, then open Setup/);
+    // the words for this edition come with the checklist, a moment after the page
+    await g.until('the row to ask for a sign-in', async () => /Sign in to download this project\. Import it under Projects on another gateway, then open Setup/.test(await row().innerText()), { within: 20000, every: 200 });
     await fits('signed out, sidebar open');
     await rail(true);
     await fits('signed out, sidebar shut');

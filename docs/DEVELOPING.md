@@ -40,6 +40,10 @@ node tools/layout-check.js --gateway fresh        # no hairline overflows
 IGN_ADMIN_PASSWORD=... tests/lib/load.sh
 node --test --test-concurrency=1 tests/setup.spec.js tests/plant.spec.js tests/admin.spec.js tests/edge.spec.js   # one at a time: they share one gateway
 
+# the download row's script, view and test are copies: tools/download/check.sh (package.sh runs it) fails if one is
+# edited here. After a change to LICENSE or NOTICE.md:
+tools/download/notices.py project .
+
 # disk writes: the provider's reference store is off, and five minutes of
 # write_bytes from the gateway JVM, with a session open on the main page
 node tools/check-gateway-writes.js --container <gateway container>

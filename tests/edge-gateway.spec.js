@@ -129,6 +129,40 @@ describe('Ignition Edge', () => {
     assert.ok(j.count > 0);
   });
 
+  test('Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them', async () => {
+    await reopen('/status');
+    const faults = (t) => /High Lift Pump 1 \/ Motor Fault/.test(t) && /Raw Water Pump 2 \/ Motor Fault/.test(t);
+    await g.until('both faults on the status table', async () => faults(await page.locator('[data-component="ia.display.alarmstatustable"]').innerText()), { within: 20000, every: 500 });
+    await reopen('/journal');
+    await g.until('both faults in the journal table', async () => faults(await page.locator('[data-component="ia.display.alarmjournaltable"]').innerText()), { within: 30000, every: 500 });
+    await reopen('/metrics');
+    await g.until('the Intake card to count what the alarm system holds', async () => {
+      const held = (await g.openAlarms()).filter((a) => a.area === 'Intake' && g.isActive(a)).length;
+      const m = (await page.locator('body').innerText()).replace(/\s+/g, ' ').match(/INTAKE (?:\S+ )*?(\d+) ACTIVE/);
+      return held >= 1 && m && Number(m[1]) === held;
+    }, { within: 20000, every: 500 });
+  });
+
+  test('a shift button, a roster x and Reset rosters and shifts work on Edge', async () => {
+    const shift = async () => (await g.probe('userschedule', { names: 'jsmith' })).schedules.jsmith;
+    const ops = async () => (await g.probe('resource', { type: 'roster-config', name: 'Operations' })).config.users.map((u) => u.userId).sort().join();
+    await reopen('/people');
+    const person = page.locator('[data-component="ia.container.flex"]').filter({ has: button('Night') }).filter({ has: page.getByText('Jordan Smith', { exact: true }) }).last();
+    await person.getByRole('button', { name: 'Night', exact: true }).click();
+    await g.until('jsmith on Night Shift', async () => (await shift()) === 'Night Shift', { within: 10000, every: 250 });
+    await reopen('/notifications');
+    const row = page.locator('[data-component="ia.container.flex"]').filter({ hasText: 'Riya Patel' }).filter({ has: button('x') }).last();
+    await row.getByRole('button', { name: 'x', exact: true }).click();
+    await g.until('rpatel off Operations', async () => (await ops()) === 'achen,jsmith', { within: 15000, every: 500 });
+    await reopen('/setup');
+    await button('Set up this gateway').click();
+    await g.until('nothing to do', async () => /nothing to do/.test(await g.busyLine(page).innerText()), { within: 60000, every: 500 });
+    assert.equal(await shift(), 'Night Shift', 'Set up this gateway leaves the shift');
+    assert.equal(await ops(), 'achen,jsmith', 'and the roster');
+    await button('Reset rosters and shifts').click();
+    await g.until('both back', async () => (await shift()) === 'Day Shift' && (await ops()) === 'achen,jsmith,rpatel', { within: 20000, every: 500 });
+  });
+
   test('Reset plant on Edge returns the plant to normal', async () => {
     await reopen('/demo');
     await button('Reset plant').click();

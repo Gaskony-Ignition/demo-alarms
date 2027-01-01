@@ -56,7 +56,14 @@ the selected site.
   writes a real schedule onto the real user — and the routing follows.
 - **Demo Control** — the scenario buttons, acknowledge-all and reset.
 - **Setup** — what this gateway has and what it is missing, one row per item,
-  with the button that creates each. See the front page.
+  with the button that creates each. See the front page. At its foot, **Download
+  this project** gives a signed-in user the running project as
+  `<project>-v<version>.zip`, with the licence and notice in it. Any account
+  that can sign in may take it: the project has no session permissions. To
+  narrow that, set them in the Designer (Project Properties, Perspective,
+  Permissions). Every attempt is one line in the gateway's log, logger
+  `projectdownload`. A user gets three files a minute. Tags, the database,
+  people and rosters are not in the file: Setup builds them on the other gateway.
 
 ## Headless control
 
