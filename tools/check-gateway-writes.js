@@ -86,7 +86,7 @@ function writeBytes(pid) {
   const rates = [];
   try {
     for (let minute = 1; minute <= MINUTES; minute++) {
-      await sleep(60000);
+      await sleep(60000); // measures time on purpose: the figure is MiB written in this minute
       const now = writeBytes(pid);
       rates.push((now - last) / MIB);
       last = now;

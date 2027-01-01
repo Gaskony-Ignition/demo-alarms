@@ -144,11 +144,16 @@ describe('sidebar keyboard', () => {
   test('other keys do not navigate', async () => {
     await reopen('/');
     const item = page.locator('[data-component-path="L[0].0:1"]').locator('[tabindex="0"]', { hasText: 'Journal' }).first();
+    // every screen the page goes to, in order; Tab leaves the focus on the next link, and Enter there is answered
+    // after the keys before it, so a screen either of them opened would be first in the list
+    const seen = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) seen.push(url()); });
     await item.focus();
     await page.keyboard.press('a');
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(1500);
-    assert.equal(url(), '/');
+    await page.keyboard.press('Enter');
+    await g.until('Enter on the next link to open Alarm Metrics', async () => url() === '/metrics' && (await headerTitle()) === 'Alarm Metrics', { within: 10000, every: 200 });
+    assert.deepEqual(seen, ['/metrics']);
   });
 });
 

@@ -13,7 +13,10 @@ const { assert } = g;
 let L, page;
 // Edge caps concurrent Perspective sessions and a closed page keeps its session for a while, so the whole spec
 // uses ONE session and moves between screens with the sidebar, as a person would.
-const LABEL = { '/setup': 'Setup', '/demo': 'Demo Control', '/analytics': 'Analytics', '/': 'Overview', '/notifications': 'Notifications' };
+// path -> [sidebar label, page title]
+const SCREEN = { '/setup': ['Setup', 'Setup'], '/demo': ['Demo Control', 'Demo Control'], '/analytics': ['Analytics', 'Alarm Analytics'], '/': ['Overview', 'Plant Overview'],
+  '/notifications': ['Notifications', 'Alarm Notifications'], '/status': ['Alarm Status', 'Alarm Status'], '/journal': ['Journal', 'Alarm Journal'],
+  '/metrics': ['Alarm Metrics', 'Alarm Metrics'], '/people': ['People & Shifts', 'People & Shifts'] };
 const reopen = async (path) => {
   if (!page) {
     // Edge caps concurrent Perspective sessions and keeps a closed page's session for a while, so after a previous
@@ -24,8 +27,8 @@ const reopen = async (path) => {
     }, { within: 240000, every: 5000 });
     return;
   }
-  await page.locator('[data-component-path="L[0].0:1"]').getByText(LABEL[path], { exact: true }).click();
-  await page.waitForTimeout(1500);
+  await page.locator('[data-component-path="L[0].0:1"]').getByText(SCREEN[path][0], { exact: true }).click();
+  await g.until(`${path} to open`, async () => (await page.locator('[data-component-path="C.0:0:0"]').innerText()).split('\n')[0].trim() === SCREEN[path][1], { within: 15000, every: 100 });
 };
 const button = (name) => page.getByRole('button', { name, exact: true });
 

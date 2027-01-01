@@ -12,6 +12,7 @@
 // (and IGN_ADMIN_USER, default admin) in the environment: never in a file, never printed.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
+const { live, settled } = require('../../tools/lib/page.js');
 
 const GATEWAY = (process.env.GATEWAY_URL || 'http://localhost:8088').replace(/\/$/, '');
 const PROJECT = process.env.DEMO_PROJECT || 'AlarmDemo';
@@ -22,7 +23,7 @@ const VIEWPORT = { width: 1366, height: 640 };
 const PROVIDER = process.env.DEMO_PROVIDER || 'AlarmDemo'; // `edge` when the specs are pointed at an Ignition Edge gateway
 const JOURNAL = process.env.DEMO_JOURNAL || 'AlarmDemo';
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); // the interval between two looks in until()
 
 async function getJson(url, params) {
   const u = new URL(url);
@@ -100,10 +101,8 @@ async function open(page_, path, { timeout = 60000 } = {}) {
   page.on('pageerror', (e) => errors.push(String(e)));
   try {
     await page.goto(`${GATEWAY}/data/perspective/client/${PROJECT}${path}`, { waitUntil: 'load' });
-    // The nav bar is on every page; once its labels render the session is live.
-    await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout });
+    await live(page, { timeout });
   } catch (e) { await ctx.close(); throw e; }
-  await page.waitForTimeout(1500);
   page.errors = errors;
   return page;
 }
@@ -118,23 +117,7 @@ async function launch() {
 // after a load or a reload - after a reload the sidebar grows from about 378 to 394 px in under half a second - and a
 // layout assertion made inside that moment measures one frame, not the page. This waits for the page to be still; it
 // asserts nothing, so a layout that settles with a scroll bar still has it afterwards and the assertion fails.
-async function settled(page, { within = 15000, every = 250, samples = 4 } = {}) {
-  let last = null, same = 0;
-  await until('the layout to settle', async () => {
-    const now = await page.evaluate(() => {
-      const de = document.documentElement;
-      const parts = [`${de.scrollWidth}x${de.scrollHeight}/${de.clientWidth}x${de.clientHeight}`];
-      for (const el of document.querySelectorAll('[data-component-path]')) {
-        const b = el.getBoundingClientRect();
-        parts.push(`${el.getAttribute('data-component-path')}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)},${Math.round(b.height)},${el.scrollWidth},${el.scrollHeight}`);
-      }
-      return parts.join(';');
-    });
-    same = now === last ? same + 1 : 1;
-    last = now;
-    return same >= samples;
-  }, { within, every });
-}
+// (settled() is in tools/lib/page.js, which the tools use too.)
 
 // Does the page scroll, or does any element scroll inside it? Same threshold as
 // tools/layout-check.js: an overflow of 1-4 px on an auto/scroll axis is a bug.
@@ -183,6 +166,19 @@ const busyLine = (page) => page.locator('[data-component="ia.container.flex"]')
   .filter({ has: page.getByText('Set up this gateway', { exact: true }) })
   .last().locator('[data-component="ia.display.label"]').last();
 const clickCreate = (page, title) => setupRow(page, title).getByText('Create', { exact: true }).click();
+// Sign in to the project the way a visitor does: the Sign in button of the download row on Setup, then the gateway's
+// own sign-in page. Ends back on Setup, signed in (the row offers Download).
+async function signIn(page, user = process.env.IGN_ADMIN_USER || 'admin', password = process.env.IGN_ADMIN_PASSWORD) {
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL(/\/idp\//, { timeout: 30000 });
+  await page.locator('input[name=username]').fill(user);
+  await page.locator('input[name=username]').press('Enter');
+  await page.locator('input[name=password]').fill(password);
+  await page.locator('input[name=password]').press('Enter');
+  await live(page);
+  await page.getByRole('button', { name: 'Download', exact: true }).waitFor({ timeout: 30000 });
+}
+Object.assign(module.exports, { signIn });
 Object.assign(module.exports, { setupRow, rowStatus, rowDetail, busyLine, clickCreate });
 
 // ---- a gateway the demo has been set up on ----------------------------------

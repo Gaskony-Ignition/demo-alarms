@@ -8,13 +8,14 @@ def doGet(request, session):
 	    ?cmd=ackall                          test set-up: acknowledge everything
 	    ?cmd=userschedule&names=a,b          the schedule each demo user is on
 	    ?cmd=setschedule&name=&schedule=     test set-up: move a demo user behind the page's back
+	    ?cmd=deluser&name=                   test set-up: delete a demo user
 	    ?cmd=delroster&name=                 test set-up: delete a demo roster
-	    ?cmd=makedb&name=Test...             test set-up: make a second SQLite connection
+	    ?cmd=makedb&name=Test...[&driver=]   test set-up: make a second connection: SQLite, or PostgreSQL to a server that is not there
 	    ?cmd=settingsfile                    the demo's alarm-demo-settings.json
 	    ?cmd=projects                        project names on the gateway
 	    ?cmd=shelved                         shelved alarm paths
 	    ?cmd=unshelveall                     test set-up: unshelve the demo's alarms
-	    ?cmd=scan                            project scan: pick up files changed on disk
+	    ?cmd=scan                            project scan, answered when it is done: pick up files changed on disk
 	    ?cmd=eventrows&areas=A,B&hours=N     rows in alarm_events for those areas over the window
 	    ?cmd=journalacts[&hours=8&provider=&journal=]  distinct alarms that went active, and how many were acknowledged
 	    ?cmd=journalcount[&hours=8]          events the journal profile returns for the window
@@ -54,6 +55,8 @@ def doGet(request, session):
 		# getShelvedPaths returns shelve records that print as "{<alarm path>, usr:..., expiration: ...}"
 		import re
 		return [re.match(r'\{(.*?), usr:', unicode(x)).group(1) for x in system.alarm.getShelvedPaths()]
+
+	PEOPLE = ['jsmith', 'achen', 'rpatel', 'dwilson', 'moconnor', 'shaddad', 'tnguyen']
 
 	QUERIES = {
 		'tables': "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
@@ -146,11 +149,18 @@ def doGet(request, session):
 		if cmd == 'setschedule':
 			# test set-up: put a demo user on a schedule behind the page's back
 			name = params.get('name', '')
-			if name not in ('jsmith', 'achen', 'rpatel', 'dwilson', 'moconnor', 'shaddad', 'tnguyen'):
+			if name not in PEOPLE:
 				return {'json': {'ok': False, 'error': 'only the demo users'}}
 			u = system.user.getUser('default', name)
 			u.set('schedule', params.get('schedule', 'Always'))
 			system.user.editUser('default', u)
+			return {'json': {'ok': True}}
+
+		if cmd == 'deluser':
+			name = params.get('name', '')
+			if name not in PEOPLE:
+				return {'json': {'ok': False, 'error': 'only the demo users'}}
+			system.user.removeUser('default', name)
 			return {'json': {'ok': True}}
 
 		if cmd == 'delroster':
@@ -171,6 +181,8 @@ def doGet(request, session):
 			       'evictionTime': 1800000, 'failoverMode': 'STANDARD', 'failoverProfile': '', 'includeSchemaInTableName': False, 'poolInitSize': 0,
 			       'poolMaxActive': 4, 'poolMaxIdle': 8, 'poolMaxWait': 5000, 'poolMinIdle': 0, 'slowQueryLogThreshold': 60000, 'testOnBorrow': True,
 			       'testOnReturn': False, 'testWhileIdle': False, 'validationQuery': 'SELECT 1', 'validationSleepTime': 10000}
+			if params.get('driver', 'SQLite') == 'PostgreSQL':
+				cfg.update({'connectURL': 'jdbc:postgresql://127.0.0.1:1/none', 'driver': 'PostgreSQL', 'translator': 'POSTGRES', 'username': 'none'})
 			system.config.create(moduleId='ignition', typeId='database-connection', name=name, config=cfg, description='test', actor='probe')
 			return {'json': {'ok': True}}
 
@@ -193,7 +205,7 @@ def doGet(request, session):
 
 		if cmd == 'scan':
 			# pick up project files changed on disk (tests/lib/break.sh edits the gateway's copy)
-			system.project.requestScan()
+			system.project.requestScan(60)
 			return {'json': {'ok': True}}
 
 		if cmd == 'journalcount':
@@ -260,8 +272,8 @@ def doGet(request, session):
 
 		if cmd == 'dropdb':
 			name = params.get('name', '')
-			if not name.startswith('Test'):
-				return {'json': {'ok': False, 'error': 'only Test* connections can be dropped'}}
+			if not (name.startswith('Test') or name == 'AlarmDemoDB_SQLite'):
+				return {'json': {'ok': False, 'error': 'only Test* connections, and the spare one Setup makes, can be dropped'}}
 			res = resource('database-connection', name)
 			if res is not None:
 				system.config.delete(moduleId='ignition', typeId='database-connection', name=name, signature=res.getSignature(), actor='probe')
@@ -323,7 +335,7 @@ def doGet(request, session):
 					if res is not None:
 						system.config.delete(moduleId='ignition', typeId=typeId, name=n, signature=res.getSignature(), actor='probe')
 						done.append(typeId + '/' + n)
-			for u in ['jsmith', 'achen', 'rpatel', 'dwilson', 'moconnor', 'shaddad', 'tnguyen']:
+			for u in PEOPLE:
 				if u in [unicode(x.get('username')).lower() for x in system.user.getUsers('default')]:
 					system.user.removeUser('default', u)
 					done.append('user/' + u)
@@ -331,7 +343,11 @@ def doGet(request, session):
 			if res is not None:
 				system.config.delete(moduleId='ignition', typeId='database-connection', name='AlarmDemoDB', signature=res.getSignature(), actor='probe')
 				done.append('database-connection/AlarmDemoDB')
-			JThread.sleep(1500)
+			# the files go once the gateway has let go of the connection that holds them open
+			for _ in range(40):
+				if 'AlarmDemoDB' not in [unicode(r['Name']) for r in system.dataset.toPyDataSet(system.db.getConnections())]:
+					break
+				JThread.sleep(250)
 			data = File('data')
 			for f in ['alarm-demo.db', 'alarm-demo.db-wal', 'alarm-demo.db-shm', 'alarm-demo-settings.json']:
 				fh = File(data, f)
