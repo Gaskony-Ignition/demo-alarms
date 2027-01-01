@@ -32,6 +32,13 @@ const reopen = async (path) => {
 };
 const button = (name) => page.getByRole('button', { name, exact: true });
 
+// The two pump faults, active and unacknowledged: each test that needs them raises them, so it can run alone.
+const raisePumps = async () => {
+  await g.quietPlant();
+  await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
+  await g.until('both pump alarms, unacknowledged', async () => (await g.openAlarms()).filter((a) => g.isActive(a) && g.isUnacked(a) && /Motor Fault/.test(a.source)).length >= 2, { within: 20000, every: 500 });
+};
+
 before(async () => {
   assert.equal(g.PROVIDER, 'edge', 'point the spec at the Edge gateway: DEMO_PROVIDER=edge DEMO_PROJECT=Edge DEMO_JOURNAL=EdgeJournal PROBE_PROJECT=Edge');
   L = await g.launch();
@@ -107,6 +114,7 @@ describe('Ignition Edge', () => {
   });
 
   test('Acknowledge all acknowledges on Edge and the acknowledgements are in its journal', async () => {
+    await raisePumps();
     await reopen('/demo');
     await button('Water Treatment').click();
     await g.until('unacknowledged alarms to be waiting', async () => (await g.openAlarms()).filter(g.isUnacked).length >= 2, { within: 20000, every: 500 });
@@ -117,9 +125,7 @@ describe('Ignition Edge', () => {
   });
 
   test('Notifications routes the alarms that are active on Edge, and the journal route reads Edge\'s own journal', async () => {
-    await g.quietPlant();
-    await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
-    await g.until('active alarms', async () => (await g.openAlarms()).filter((a) => g.isActive(a) && /Motor Fault/.test(a.source)).length >= 2, { within: 20000, every: 500 });
+    await raisePumps();
     await reopen('/notifications');
     // the live routing table lists every active alarm with the roster it goes to
     await g.until('the routing table to list the pump faults', async () => /High Lift Pump 1[\s\S]*Motor Fault/.test(await page.locator('body').innerText()) && /Raw Water Pump 2[\s\S]*Motor Fault/.test(await page.locator('body').innerText()), { within: 20000, every: 500 });
@@ -130,6 +136,7 @@ describe('Ignition Edge', () => {
   });
 
   test('Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them', async () => {
+    await raisePumps();
     await reopen('/status');
     const faults = (t) => /High Lift Pump 1 \/ Motor Fault/.test(t) && /Raw Water Pump 2 \/ Motor Fault/.test(t);
     await g.until('both faults on the status table', async () => faults(await page.locator('[data-component="ia.display.alarmstatustable"]').innerText()), { within: 20000, every: 500 });
@@ -168,6 +175,7 @@ describe('Ignition Edge', () => {
   });
 
   test('Reset plant on Edge returns the plant to normal', async () => {
+    await raisePumps();
     await reopen('/demo');
     await button('Reset plant').click();
     await g.until('scenario None and the faults cleared', async () => {

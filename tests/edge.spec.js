@@ -140,7 +140,7 @@ describe('the Edge zip', () => {
     } };
     walk(base);
     const inZip = (f) => Object.keys(f).filter((n) => n.endsWith('/view.json')).map((n) => n.replace(/^com\.inductiveautomation\.perspective\/views\//, '')).sort();
-    assert.equal(onDisk.length, 21);
+    assert.equal(onDisk.length, 22); // the 21 build_views.py writes, and the download row
     assert.deepEqual(inZip(std), onDisk.sort());
     assert.deepEqual(inZip(edge), onDisk.sort());
   });
