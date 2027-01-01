@@ -1,0 +1,82 @@
+notices.py: downloads carry LICENSE and NOTICE.md
+check.sh: <tmp>/demo-alarms/project has the shared download files, from tool-theme-manager 2.5.3
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo.zip
+
+--> staging the Edge build
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo_Edge.zip
+load-edge.sh: Edge project and probe loaded on http://localhost:8104
+TAP version 13
+# Subtest: Ignition Edge
+    # Subtest: the install step on Edge (the admin route, since no session opens until Perspective is on) sets everything up
+    ok 1 - the install step on Edge (the admin route, since no session opens until Perspective is on) sets everything up
+      ---
+      duration_ms: 4670.960296
+      type: 'test'
+      ...
+    # Subtest: the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered
+    ok 2 - the Setup screen opens at 1366x640, every row is READY, and the database-shaped parts are not offered
+      ---
+      duration_ms: 7090.767868
+      type: 'test'
+      ...
+    # Subtest: Pick a scenario: Pump trips faults the pumps and the alarms are in Edge's own journal
+    ok 3 - Pick a scenario: Pump trips faults the pumps and the alarms are in Edge's own journal
+      ---
+      duration_ms: 2439.55547
+      type: 'test'
+      ...
+    # Subtest: Analytics reads the journal directly: its total is the activations the journal holds, for the selected site
+    ok 4 - Analytics reads the journal directly: its total is the activations the journal holds, for the selected site
+      ---
+      duration_ms: 3449.209325
+      type: 'test'
+      ...
+    # Subtest: Acknowledge all acknowledges on Edge and the acknowledgements are in its journal
+    ok 5 - Acknowledge all acknowledges on Edge and the acknowledgements are in its journal
+      ---
+      duration_ms: 2598.857407
+      type: 'test'
+      ...
+    # Subtest: Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal
+    ok 6 - Notifications routes the alarms that are active on Edge, and the journal route reads Edge's own journal
+      ---
+      duration_ms: 2735.521146
+      type: 'test'
+      ...
+    # Subtest: Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them
+    ok 7 - Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them
+      ---
+      duration_ms: 2964.327601
+      type: 'test'
+      ...
+    # Subtest: a shift button, a roster x and Reset rosters and shifts work on Edge
+    ok 8 - a shift button, a roster x and Reset rosters and shifts work on Edge
+      ---
+      duration_ms: 3416.734297
+      type: 'test'
+      ...
+    # Subtest: Reset plant on Edge returns the plant to normal
+    ok 9 - Reset plant on Edge returns the plant to normal
+      ---
+      duration_ms: 2224.792217
+      type: 'test'
+      ...
+    1..9
+ok 1 - Ignition Edge
+  ---
+  duration_ms: 31690.4217
+  type: 'suite'
+  ...
+1..1
+# tests 9
+# suites 1
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33115.71765

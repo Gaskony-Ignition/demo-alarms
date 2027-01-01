@@ -1,0 +1,140 @@
+TAP version 13
+# Subtest: Setup screen, one Create button at a time, from a blank gateway
+    # Subtest: a blank gateway shows every row MISSING with a Create button
+    ok 1 - a blank gateway shows every row MISSING with a Create button
+      ---
+      duration_ms: 1038.336889
+      type: 'test'
+      ...
+    # Subtest: Create on Database connection makes the SQLite connection
+    ok 2 - Create on Database connection makes the SQLite connection
+      ---
+      duration_ms: 2060.615617
+      type: 'test'
+      ...
+    # Subtest: Create on Tag provider makes the provider with the reference store off
+    ok 3 - Create on Tag provider makes the provider with the reference store off
+      ---
+      duration_ms: 832.439937
+      type: 'test'
+      ...
+    # Subtest: Create on Plant tags writes 122 tags and 76 alarms into the provider
+    ok 4 - Create on Plant tags writes 122 tags and 76 alarms into the provider
+      ---
+      duration_ms: 3507.027992
+      type: 'test'
+      ...
+    # Subtest: Create on Journal tables makes alarm_events and alarm_event_data
+    ok 5 - Create on Journal tables makes alarm_events and alarm_event_data
+      ---
+      duration_ms: 399.550463
+      type: 'test'
+      ...
+    # Subtest: Create on Alarm journal profile makes a profile writing to the demo database
+    ok 6 - Create on Alarm journal profile makes a profile writing to the demo database
+      ---
+      duration_ms: 608.948675
+      type: 'test'
+      ...
+    # Subtest: Create on Shift schedules makes the schedules, the seven people and the three rosters
+    ok 7 - Create on Shift schedules makes the schedules, the seven people and the three rosters
+      ---
+      duration_ms: 1032.51143
+      type: 'test'
+      ...
+    # Subtest: Create on 30 days of history writes exactly the rows it reports, spread over 30 days
+    ok 8 - Create on 30 days of history writes exactly the rows it reports, spread over 30 days
+      ---
+      duration_ms: 2252.707226
+      type: 'test'
+      ...
+    # Subtest: every row is READY and nothing in this screen scrolls at 1366x640
+    ok 9 - every row is READY and nothing in this screen scrolls at 1366x640
+      ---
+      duration_ms: 3890.016598
+      type: 'test'
+      ...
+    1..9
+ok 1 - Setup screen, one Create button at a time, from a blank gateway
+  ---
+  duration_ms: 20521.544017
+  type: 'suite'
+  ...
+# Subtest: Setup screen, the one button, from a blank gateway
+    # Subtest: Set up this gateway creates everything, and pressing it again changes nothing
+    ok 1 - Set up this gateway creates everything, and pressing it again changes nothing
+      ---
+      duration_ms: 4979.891598
+      type: 'test'
+      ...
+    1..1
+ok 2 - Setup screen, the one button, from a blank gateway
+  ---
+  duration_ms: 8077.198944
+  type: 'suite'
+  ...
+# Subtest: Setup screen, the other buttons, on a gateway that is set up
+    # Subtest: Re-check reads the gateway again: a roster deleted behind the page shows MISSING only after it, and Create brings it back
+    ok 1 - Re-check reads the gateway again: a roster deleted behind the page shows MISSING only after it, and Create brings it back
+      ---
+      duration_ms: 1669.182819
+      type: 'test'
+      ...
+    # Subtest: Create on People brings back a deleted person on their own shift; nobody else is moved, by it, by Create on rosters or by Set up this gateway
+    ok 2 - Create on People brings back a deleted person on their own shift; nobody else is moved, by it, by Create on rosters or by Set up this gateway
+      ---
+      duration_ms: 7855.031291
+      type: 'test'
+      ...
+    # Subtest: Create on Database connection leaves another engine's connection alone and makes a SQLite one beside it
+    ok 3 - Create on Database connection leaves another engine's connection alone and makes a SQLite one beside it
+      ---
+      duration_ms: 3340.696866
+      type: 'test'
+      ...
+    # Subtest: Use this one points the demo at the connection named in the box, and nothing else
+    ok 4 - Use this one points the demo at the connection named in the box, and nothing else
+      ---
+      duration_ms: 2064.978071
+      type: 'test'
+      ...
+    # Subtest: Reset rosters and shifts puts the rosters and everyone back on the shifts the demo was designed around
+    ok 5 - Reset rosters and shifts puts the rosters and everyone back on the shifts the demo was designed around
+      ---
+      duration_ms: 681.277205
+      type: 'test'
+      ...
+    # Subtest: Rebuild 30-day history replaces the history with 30 days of it and reports the rows it wrote
+    ok 6 - Rebuild 30-day history replaces the history with 30 days of it and reports the rows it wrote
+      ---
+      duration_ms: 1770.611273
+      type: 'test'
+      ...
+    1..6
+ok 3 - Setup screen, the other buttons, on a gateway that is set up
+  ---
+  duration_ms: 21189.221969
+  type: 'suite'
+  ...
+# Subtest: Setup screen, the download row
+    # Subtest: signed out it asks for a sign-in and gives no file; signed in it gives the project, and the page never scrolls, sidebar open or shut
+    ok 1 - signed out it asks for a sign-in and gives no file; signed in it gives the project, and the page never scrolls, sidebar open or shut
+      ---
+      duration_ms: 11310.421158
+      type: 'test'
+      ...
+    1..1
+ok 4 - Setup screen, the download row
+  ---
+  duration_ms: 11524.407068
+  type: 'suite'
+  ...
+1..4
+# tests 17
+# suites 4
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61619.961536

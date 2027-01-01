@@ -1,0 +1,1 @@
+unload-edge.sh: the probe is gone from Edge (HTTP 404)

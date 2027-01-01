@@ -1,0 +1,47 @@
+[readme] Mandatory sections present and in order
+[readme] README embeds 5 local image(s)
+[readme] No previous tag to compare against — skipping staleness checks
+[readme] Every tracked image is referenced by a doc
+[readme] No narrated history in README/CLAUDE.md/docs
+[readme] README gate passed
+package: a11y-gate.sh skipped
+lint-gate: 22 views
+lint-gate: 14 script-library modules
+project/ignition/script-python/AlarmDemo/backfill/code.py:342: S6 runUpdateQuery with a built SQL string in ensureSchema   [excepted: CREATE TABLE and CREATE INDEX take the journal table names from the module constants, and a table name cannot be a bound parameter]
+project/ignition/script-python/AlarmDemo/backfill/code.py:355: S6 runUpdateQuery with a built SQL string in ensureSchema   [excepted: CREATE TABLE and CREATE INDEX take the journal table names from the module constants, and a table name cannot be a bound parameter]
+lint-gate: pass - 0 new, 0 baseline, 2 excepted, 0 warnings
+[test-gate] ok: admin passed for 8be4f7181ec6 (2027-01-01T14:21:41+00:00)
+[test-gate] ok: download passed for 8be4f7181ec6 (2027-01-01T14:21:02+00:00)
+[test-gate] ok: edge passed for 8be4f7181ec6 (2027-01-01T14:17:57+00:00)
+[test-gate] ok: edge-download passed for 8be4f7181ec6 (2027-01-01T14:23:31+00:00)
+[test-gate] ok: edge-gateway passed for 8be4f7181ec6 (2027-01-01T14:21:21+00:00)
+[test-gate] ok: import passed for 8be4f7181ec6 (2027-01-01T14:19:59+00:00)
+[test-gate] ok: import-check passed for 8be4f7181ec6 (2027-01-01T14:28:35+00:00)
+[test-gate] ok: layout passed for 8be4f7181ec6 (2027-01-01T14:22:58+00:00)
+[test-gate] ok: plant passed for 8be4f7181ec6 (2027-01-01T14:26:17+00:00)
+[test-gate] ok: probe passed for 8be4f7181ec6 (2027-01-01T14:28:43+00:00)
+[test-gate] ok: screens passed for 8be4f7181ec6 (2027-01-01T14:30:05+00:00)
+[test-gate] ok: setup passed for 8be4f7181ec6 (2027-01-01T14:21:00+00:00)
+[test-gate] ok: theme passed for 8be4f7181ec6 (2027-01-01T14:23:09+00:00)
+[test-gate] ok: tools passed for 8be4f7181ec6 (2027-01-01T14:17:57+00:00)
+[test-gate] ok: unit passed for 8be4f7181ec6 (2027-01-01T14:17:56+00:00)
+[test-gate] ok: unload passed for 8be4f7181ec6 (2027-01-01T14:25:14+00:00)
+[test-gate] ok: unload-edge passed for 8be4f7181ec6 (2027-01-01T14:22:20+00:00)
+[test-gate] ok: upgrade passed for 8be4f7181ec6 (2027-01-01T14:24:34+00:00)
+[test-gate] ok: upgrade-edge passed for 8be4f7181ec6 (2027-01-01T14:26:26+00:00)
+[test-gate] ok: verify-setup passed for 8be4f7181ec6 (2027-01-01T14:21:45+00:00)
+[test-gate] ok: verify-setup-edge passed for 8be4f7181ec6 (2027-01-01T14:21:25+00:00)
+[test-gate] ok: writes passed for 8be4f7181ec6 (2027-01-01T14:25:11+00:00)
+[test-gate] PASS: 81 actions covered, suites passed for 8be4f7181ec6
+notices.py: downloads carry LICENSE and NOTICE.md
+check.sh: ./project has the shared download files, from tool-theme-manager 2.5.3
+--> regenerating tags and views
+generated 22 views
+package: dist/Alarm_Demo-v3.4.0.zip (93 files, 172K): ACME Alarm Demo v3.4.0
+430ce6f852425ced2d2958a5ab1f999e31aa57c7c507542e1b9e5581c95740c7
+
+--> staging the Edge build
+--> regenerating tags and views
+generated 22 views
+package: dist/Alarm_Demo_Edge-v3.4.0.zip (93 files, 172K): ACME Alarm Demo (Edge) v3.4.0
+09f63141eebe4ee81631c25bd76a7a10454c5569e73727083530b7f03e2accce

@@ -1,0 +1,158 @@
+TAP version 13
+# Subtest: read-only commands
+    # Subtest: version names the project and the build
+    ok 1 - version names the project and the build
+      ---
+      duration_ms: 10.65352
+      type: 'test'
+      ...
+    # Subtest: no cmd is status; status reports the water tags and the alarm roll-up from the live gateway
+    ok 2 - no cmd is status; status reports the water tags and the alarm roll-up from the live gateway
+      ---
+      duration_ms: 7910.202932
+      type: 'test'
+      ...
+    # Subtest: unknown commands are refused by name
+    ok 3 - unknown commands are refused by name
+      ---
+      duration_ms: 4.712214
+      type: 'test'
+      ...
+    # Subtest: persistence reports each tag its own valuePersistence, <unset> for the provider default
+    ok 4 - persistence reports each tag its own valuePersistence, <unset> for the provider default
+      ---
+      duration_ms: 170.197998
+      type: 'test'
+      ...
+    # Subtest: rosters returns the three rosters with the members the gateway holds, and the seven people
+    ok 5 - rosters returns the three rosters with the members the gateway holds, and the seven people
+      ---
+      duration_ms: 38.782941
+      type: 'test'
+      ...
+    # Subtest: journal reads the events back through the profile: the count is what the journal holds
+    ok 6 - journal reads the events back through the profile: the count is what the journal holds
+      ---
+      duration_ms: 48.515075
+      type: 'test'
+      ...
+    # Subtest: summary counts the demo rows by priority and event type, and the counts add up to the table
+    ok 7 - summary counts the demo rows by priority and event type, and the counts add up to the table
+      ---
+      duration_ms: 32.204011
+      type: 'test'
+      ...
+    # Subtest: analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds
+    ok 8 - analytics: the priority mix, the rate series and the KPI total are the same alarms the journal table holds
+      ---
+      duration_ms: 926.93116
+      type: 'test'
+      ...
+    # Subtest: parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live
+    ok 9 - parity: the SQL and journal analytics agree, including over alarms raised and acknowledged live
+      ---
+      duration_ms: 13326.987521
+      type: 'test'
+      ...
+    # Subtest: parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers
+    ok 10 - parity: an alarm raised after the end time, and an acknowledgement after it, are outside both answers
+      ---
+      duration_ms: 5481.549173
+      type: 'test'
+      ...
+    1..10
+ok 1 - read-only commands
+  ---
+  duration_ms: 28198.069934
+  type: 'suite'
+  ...
+# Subtest: commands that change the plant
+    # Subtest: scenario selects a scenario on its own site; an unknown name selects None
+    ok 1 - scenario selects a scenario on its own site; an unknown name selects None
+      ---
+      duration_ms: 1129.750131
+      type: 'test'
+      ...
+    # Subtest: reset clears the scenarios and the injected faults
+    ok 2 - reset clears the scenarios and the injected faults
+      ---
+      duration_ms: 26.328441
+      type: 'test'
+      ...
+    # Subtest: ackall acknowledges every unacknowledged alarm, says exactly how many, and leaves none
+    ok 3 - ackall acknowledges every unacknowledged alarm, says exactly how many, and leaves none
+      ---
+      duration_ms: 2155.996384
+      type: 'test'
+      ...
+    # Subtest: backfill rewrites the demo history: the rows it reports are the rows in the table, over the days asked
+    ok 4 - backfill rewrites the demo history: the rows it reports are the rows in the table, over the days asked
+      ---
+      duration_ms: 1095.670414
+      type: 'test'
+      ...
+    1..4
+ok 2 - commands that change the plant
+  ---
+  duration_ms: 4408.257589
+  type: 'suite'
+  ...
+# Subtest: commands that set up the gateway, from a blank gateway
+    # Subtest: check reports every item and changes nothing
+    ok 1 - check reports every item and changes nothing
+      ---
+      duration_ms: 45.539674
+      type: 'test'
+      ...
+    # Subtest: fix creates one item, in dependency order, and each is what the gateway then holds
+    ok 2 - fix creates one item, in dependency order, and each is what the gateway then holds
+      ---
+      duration_ms: 2001.030199
+      type: 'test'
+      ...
+    # Subtest: fix refuses an item that cannot be created and one that does not exist
+    ok 3 - fix refuses an item that cannot be created and one that does not exist
+      ---
+      duration_ms: 11.632065
+      type: 'test'
+      ...
+    # Subtest: setup creates what is missing and is safe to run twice; force puts edited rosters back
+    ok 4 - setup creates what is missing and is safe to run twice; force puts edited rosters back
+      ---
+      duration_ms: 3659.81048
+      type: 'test'
+      ...
+    1..4
+ok 3 - commands that set up the gateway, from a blank gateway
+  ---
+  duration_ms: 6303.651767
+  type: 'suite'
+  ...
+# Subtest: the connection setting and createdb
+    # Subtest: db reads the connection the demo uses and sets it; check follows
+    ok 1 - db reads the connection the demo uses and sets it; check follows
+      ---
+      duration_ms: 352.464274
+      type: 'test'
+      ...
+    # Subtest: createdb refuses a name that exists and makes a new SQLite connection under another
+    ok 2 - createdb refuses a name that exists and makes a new SQLite connection under another
+      ---
+      duration_ms: 77.248242
+      type: 'test'
+      ...
+    1..2
+ok 4 - the connection setting and createdb
+  ---
+  duration_ms: 468.345581
+  type: 'suite'
+  ...
+1..4
+# tests 20
+# suites 4
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40718.244569

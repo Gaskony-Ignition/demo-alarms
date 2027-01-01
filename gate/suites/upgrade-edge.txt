@@ -1,0 +1,48 @@
+No errors detected in compressed data of <published>/Alarm_Demo_Edge-v3.3.0.zip.
+quickstart: no modal
+load-edge.sh: Edge project and probe loaded on http://localhost:56679
+notices.py: downloads carry LICENSE and NOTICE.md
+check.sh: <tmp>/demo-alarms/project has the shared download files, from tool-theme-manager 2.5.3
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo.zip
+
+--> staging the Edge build
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo_Edge.zip
+TAP version 13
+# Subtest: upgrade from 3.3.0 on Ignition Edge
+    # Subtest: the published release is set up, and its rosters, shifts, database connection and scenario are changed
+    ok 1 - the published release is set up, and its rosters, shifts, database connection and scenario are changed
+      ---
+      duration_ms: 7035.4962
+      type: 'test'
+      ...
+    # Subtest: the new version goes in over it and every one of them is still there
+    ok 2 - the new version goes in over it and every one of them is still there
+      ---
+      duration_ms: 37379.817784
+      type: 'test'
+      ...
+    # Subtest: its Setup finds nothing to do, changes none of them, and offers the download
+    ok 3 - its Setup finds nothing to do, changes none of them, and offers the download
+      ---
+      duration_ms: 6674.710716
+      type: 'test'
+      ...
+    1..3
+ok 1 - upgrade from 3.3.0 on Ignition Edge
+  ---
+  duration_ms: 51185.907899
+  type: 'suite'
+  ...
+1..1
+# tests 3
+# suites 1
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 51519.476872

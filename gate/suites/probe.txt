@@ -1,0 +1,48 @@
+TAP version 13
+# Subtest: probe guards
+    # Subtest: it answers nobody without the administrator login
+    ok 1 - it answers nobody without the administrator login
+      ---
+      duration_ms: 40.750271
+      type: 'test'
+      ...
+    # Subtest: it writes only the demo's own providers
+    ok 2 - it writes only the demo's own providers
+      ---
+      duration_ms: 4.492356
+      type: 'test'
+      ...
+    # Subtest: wipe needs its confirmation
+    ok 3 - wipe needs its confirmation
+      ---
+      duration_ms: 3.345235
+      type: 'test'
+      ...
+    # Subtest: on a gateway that holds another project
+        # Subtest: wipe refuses, and nothing the demo has is deleted
+        ok 1 - wipe refuses, and nothing the demo has is deleted
+          ---
+          duration_ms: 3949.337312
+          type: 'test'
+          ...
+        1..1
+    ok 4 - on a gateway that holds another project
+      ---
+      duration_ms: 7247.058327
+      type: 'suite'
+      ...
+    1..4
+ok 1 - probe guards
+  ---
+  duration_ms: 7297.038764
+  type: 'suite'
+  ...
+1..1
+# tests 4
+# suites 2
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7460.876887

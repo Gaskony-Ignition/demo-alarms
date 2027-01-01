@@ -1,0 +1,2 @@
+delete-project: AlarmDemoProbe deleted
+unload.sh: the probe is gone (HTTP 404)

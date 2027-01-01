@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: the Edge zip
+    # Subtest: package.sh produces both zips, with the same files
+    ok 1 - package.sh produces both zips, with the same files
+      ---
+      duration_ms: 1.230924
+      type: 'test'
+      ...
+    # Subtest: no tag path or alarm source filter still names the AlarmDemo provider
+    ok 2 - no tag path or alarm source filter still names the AlarmDemo provider
+      ---
+      duration_ms: 4.633962
+      type: 'test'
+      ...
+    # Subtest: the stand-in packager ships exactly the files git tracks under project/
+    ok 3 - the stand-in packager ships exactly the files git tracks under project/
+      ---
+      duration_ms: 5.790866
+      type: 'test'
+      ...
+    # Subtest: PROVIDER is edge in the Edge build and AlarmDemo in the standard one
+    ok 4 - PROVIDER is edge in the Edge build and AlarmDemo in the standard one
+      ---
+      duration_ms: 0.314404
+      type: 'test'
+      ...
+    # Subtest: what must keep the demo name keeps it: the script package, the connection, the journal profile
+    ok 5 - what must keep the demo name keeps it: the script package, the connection, the journal profile
+      ---
+      duration_ms: 1.055972
+      type: 'test'
+      ...
+    # Subtest: the two builds differ only by the provider name, and the title and description say Edge
+    ok 6 - the two builds differ only by the provider name, and the title and description say Edge
+      ---
+      duration_ms: 2.921575
+      type: 'test'
+      ...
+    # Subtest: every literal tag path in the Edge build is a tag in the tree Setup writes, under the edge provider
+    ok 7 - every literal tag path in the Edge build is a tag in the tree Setup writes, under the edge provider
+      ---
+      duration_ms: 30.358007
+      type: 'test'
+      ...
+    # Subtest: every view in the repo is in both zips, and no stale one is
+    ok 8 - every view in the repo is in both zips, and no stale one is
+      ---
+      duration_ms: 2.593647
+      type: 'test'
+      ...
+    1..8
+ok 1 - the Edge zip
+  ---
+  duration_ms: 50.888491
+  type: 'suite'
+  ...
+1..1
+# tests 8
+# suites 1
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 857.287079

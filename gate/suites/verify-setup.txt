@@ -1,0 +1,10 @@
+rows visible: 10/11  (absent: Edge visualization module)
+rows clipped by the viewport: 0
+visible controls: {"rebuildButton":true,"setUpButton":true,"databaseCardHeadings":2}
+ok   rows absent are exactly [Edge visualization module] (got [Edge visualization module])
+ok   10 rows visible (got 10)
+ok   no row is clipped by the viewport
+ok   Set up this gateway is on screen
+ok   Rebuild 30-day history is on screen
+ok   the database card is on screen (2 headings)
+ok   no scroll bar on the page or inside it (got [])

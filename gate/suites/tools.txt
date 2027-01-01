@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: the environment login is used when nothing else names the gateway
+ok 1 - the environment login is used when nothing else names the gateway
+  ---
+  duration_ms: 35.074213
+  type: 'test'
+  ...
+# Subtest: a credentials file with no entry for the gateway does not shadow the environment login
+ok 2 - a credentials file with no entry for the gateway does not shadow the environment login
+  ---
+  duration_ms: 27.57696
+  type: 'test'
+  ...
+# Subtest: a credentials file entry for the gateway wins over the environment
+ok 3 - a credentials file entry for the gateway wins over the environment
+  ---
+  duration_ms: 25.437783
+  type: 'test'
+  ...
+# Subtest: --url wins over the file and the environment for the address
+ok 4 - --url wins over the file and the environment for the address
+  ---
+  duration_ms: 33.312288
+  type: 'test'
+  ...
+# Subtest: with no login anywhere it refuses, and says so
+ok 5 - with no login anywhere it refuses, and says so
+  ---
+  duration_ms: 43.90163
+  type: 'test'
+  ...
+# Subtest: the password is never printed
+ok 6 - the password is never printed
+  ---
+  duration_ms: 29.56324
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 293.327858

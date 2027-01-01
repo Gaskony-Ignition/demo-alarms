@@ -1,0 +1,10 @@
+theme-check: 6 themes on http://localhost:8101
+
+  ok   Light              color-scheme: light dark  border-var: ok           1/1 bordered (1 project-styled, not asserted)
+  ok   Light warm         color-scheme: light dark  border-var: ok           1/1 bordered (1 project-styled, not asserted)
+  ok   Light cool         color-scheme: light dark  border-var: ok           1/1 bordered (1 project-styled, not asserted)
+  ok   Dark               color-scheme: light dark  border-var: ok           1/1 bordered (1 project-styled, not asserted)
+  ok   Dark warm          color-scheme: light dark  border-var: ok           1/1 bordered (1 project-styled, not asserted)
+  ok   Dark cool          color-scheme: light dark  border-var: ok           1/1 bordered (1 project-styled, not asserted)
+
+every theme passed

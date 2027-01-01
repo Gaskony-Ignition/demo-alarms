@@ -1,0 +1,8 @@
+../tests/test_journalq_rounding.py:33: ResourceWarning: unclosed file <_io.TextIOWrapper name='./project/ignition/script-python/AlarmDemo/journalq/code.py' mode='r' encoding='utf-8'>
+  src = open(CODE).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......................
+----------------------------------------------------------------------
+Ran 24 tests in 0.156s
+
+OK

@@ -1,0 +1,270 @@
+TAP version 13
+# Subtest: sidebar
+    # Subtest: each link opens its screen, and the page title says which
+    ok 1 - each link opens its screen, and the page title says which
+      ---
+      duration_ms: 5780.938313
+      type: 'test'
+      ...
+    # Subtest: the rail toggle shrinks the sidebar to an icon rail and back
+    ok 2 - the rail toggle shrinks the sidebar to an icon rail and back
+      ---
+      duration_ms: 4965.187874
+      type: 'test'
+      ...
+    # Subtest: the icons of the collapsed rail open their screens too
+    ok 3 - the icons of the collapsed rail open their screens too
+      ---
+      duration_ms: 5383.870078
+      type: 'test'
+      ...
+    1..3
+ok 1 - sidebar
+  ---
+  duration_ms: 24625.010369
+  type: 'suite'
+  ...
+# Subtest: header
+    # Subtest: the site buttons work from all nine screens: the sidebar names the site and the pressed button is lit
+    ok 1 - the site buttons work from all nine screens: the sidebar names the site and the pressed button is lit
+      ---
+      duration_ms: 21843.525478
+      type: 'test'
+      ...
+    # Subtest: the banner names the running scenario of the selected site, and the chips count its active alarms by priority
+    ok 2 - the banner names the running scenario of the selected site, and the chips count its active alarms by priority
+      ---
+      duration_ms: 4283.347597
+      type: 'test'
+      ...
+    1..2
+ok 2 - header
+  ---
+  duration_ms: 27165.609197
+  type: 'suite'
+  ...
+# Subtest: every screen
+    # Subtest: none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut
+    ok 1 - none scrolls the page or grows a hairline scroll bar at 1366x640, sidebar open or shut
+      ---
+      duration_ms: 36448.764088
+      type: 'test'
+      ...
+    1..1
+ok 3 - every screen
+  ---
+  duration_ms: 36449.250155
+  type: 'suite'
+  ...
+# Subtest: sidebar keyboard
+    # Subtest: each of the nine links takes keyboard focus and opens its screen on Enter, and on Space
+    ok 1 - each of the nine links takes keyboard focus and opens its screen on Enter, and on Space
+      ---
+      duration_ms: 7890.354657
+      type: 'test'
+      ...
+    # Subtest: the rail toggle is a keyboard control: Enter shrinks the sidebar, Space brings it back
+    ok 2 - the rail toggle is a keyboard control: Enter shrinks the sidebar, Space brings it back
+      ---
+      duration_ms: 2629.850656
+      type: 'test'
+      ...
+    # Subtest: other keys do not navigate
+    ok 3 - other keys do not navigate
+      ---
+      duration_ms: 2638.272881
+      type: 'test'
+      ...
+    1..3
+ok 4 - sidebar keyboard
+  ---
+  duration_ms: 13159.005275
+  type: 'suite'
+  ...
+# Subtest: Journal and Analytics windows
+    # Subtest: each Analytics window button recounts the activations over that window, for the selected site
+    ok 1 - each Analytics window button recounts the activations over that window, for the selected site
+      ---
+      duration_ms: 7780.687316
+      type: 'test'
+      ...
+    # Subtest: each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly
+    ok 2 - each Journal window button changes the table to that window, and the count is the journal's rows for the selected site, exactly
+      ---
+      duration_ms: 24142.304274
+      type: 'test'
+      ...
+    1..2
+ok 5 - Journal and Analytics windows
+  ---
+  duration_ms: 32971.331511
+  type: 'suite'
+  ...
+# Subtest: priority colour
+    # Subtest: Whole row and Priority only recolour the Alarm Status table and hold on the Journal
+    ok 1 - Whole row and Priority only recolour the Alarm Status table and hold on the Journal
+      ---
+      duration_ms: 15606.521364
+      type: 'test'
+      ...
+    1..1
+ok 6 - priority colour
+  ---
+  duration_ms: 15606.817922
+  type: 'suite'
+  ...
+# Subtest: priority colour on the Overview
+    # Subtest: the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table
+    ok 1 - the Overview has its own Whole row / Priority only switch, and it recolours the active-alarm table
+      ---
+      duration_ms: 14076.050098
+      type: 'test'
+      ...
+    1..1
+ok 7 - priority colour on the Overview
+  ---
+  duration_ms: 15114.457592
+  type: 'suite'
+  ...
+# Subtest: People & Shifts
+    # Subtest: each shift button of each of the seven people puts that person on that Ignition schedule
+    ok 1 - each shift button of each of the seven people puts that person on that Ignition schedule
+      ---
+      duration_ms: 10336.209213
+      type: 'test'
+      ...
+    # Subtest: the page fits 1366x640
+    ok 2 - the page fits 1366x640
+      ---
+      duration_ms: 772.637663
+      type: 'test'
+      ...
+    1..2
+ok 8 - People & Shifts
+  ---
+  duration_ms: 11296.638226
+  type: 'suite'
+  ...
+# Subtest: Escalation rules popup
+    # Subtest: opens from /people with the five priorities and who each notifies, and closes
+    ok 1 - opens from /people with the five priorities and who each notifies, and closes
+      ---
+      duration_ms: 2190.06482
+      type: 'test'
+      ...
+    # Subtest: opens from /notifications with the five priorities and who each notifies, and closes
+    ok 2 - opens from /notifications with the five priorities and who each notifies, and closes
+      ---
+      duration_ms: 2196.328093
+      type: 'test'
+      ...
+    1..2
+ok 9 - Escalation rules popup
+  ---
+  duration_ms: 4386.710961
+  type: 'suite'
+  ...
+# Subtest: Notifications: roster membership
+    # Subtest: Operations: x removes a person from the roster and + adds one, on the gateway, and no other roster changes
+    ok 1 - Operations: x removes a person from the roster and + adds one, on the gateway, and no other roster changes
+      ---
+      duration_ms: 3157.942225
+      type: 'test'
+      ...
+    # Subtest: Maintenance: x removes a person from the roster and + adds one, on the gateway, and no other roster changes
+    ok 2 - Maintenance: x removes a person from the roster and + adds one, on the gateway, and no other roster changes
+      ---
+      duration_ms: 3183.93883
+      type: 'test'
+      ...
+    # Subtest: Management: x removes a person from the roster and + adds one, on the gateway, and no other roster changes
+    ok 3 - Management: x removes a person from the roster and + adds one, on the gateway, and no other roster changes
+      ---
+      duration_ms: 3158.278975
+      type: 'test'
+      ...
+    1..3
+ok 10 - Notifications: roster membership
+  ---
+  duration_ms: 9561.709205
+  type: 'suite'
+  ...
+# Subtest: theme picker
+    # Subtest: picking a theme restyles the session, shows in the picker and survives a reload
+    ok 1 - picking a theme restyles the session, shows in the picker and survives a reload
+      ---
+      duration_ms: 4187.734634
+      type: 'test'
+      ...
+    1..1
+ok 11 - theme picker
+  ---
+  duration_ms: 4187.967012
+  type: 'suite'
+  ...
+# Subtest: Overview and Alarm Metrics: what they show
+    # Subtest: Overview: each area says how many alarms it has, the active-alarm table lists them, and the numbers are the live tags
+    ok 1 - Overview: each area says how many alarms it has, the active-alarm table lists them, and the numbers are the live tags
+      ---
+      duration_ms: 2470.79701
+      type: 'test'
+      ...
+    # Subtest: Alarm Metrics: each area card counts the active and unacknowledged alarms and the priorities, for the selected site
+    ok 2 - Alarm Metrics: each area card counts the active and unacknowledged alarms and the priorities, for the selected site
+      ---
+      duration_ms: 2622.145504
+      type: 'test'
+      ...
+    1..2
+ok 12 - Overview and Alarm Metrics: what they show
+  ---
+  duration_ms: 8177.814526
+  type: 'suite'
+  ...
+# Subtest: area selectors and Shelve
+    # Subtest: the Area selector on Alarm Status shows one area's alarms, and All areas brings the rest back
+    ok 1 - the Area selector on Alarm Status shows one area's alarms, and All areas brings the rest back
+      ---
+      duration_ms: 7657.549763
+      type: 'test'
+      ...
+    # Subtest: the Area selector on Analytics recounts the activations for that area alone
+    ok 2 - the Area selector on Analytics recounts the activations for that area alone
+      ---
+      duration_ms: 4312.150664
+      type: 'test'
+      ...
+    # Subtest: Shelve on the Alarm Status table shelves the selected alarm for the chosen time, on the gateway
+    ok 3 - Shelve on the Alarm Status table shelves the selected alarm for the chosen time, on the gateway
+      ---
+      duration_ms: 13083.579504
+      type: 'test'
+      ...
+    1..3
+ok 13 - area selectors and Shelve
+  ---
+  duration_ms: 28148.458077
+  type: 'suite'
+  ...
+# Subtest: Notifications: live routing
+    # Subtest: the routing table lists each active alarm of the site with the roster it goes to
+    ok 1 - the routing table lists each active alarm of the site with the roster it goes to
+      ---
+      duration_ms: 2395.248143
+      type: 'test'
+      ...
+    1..1
+ok 14 - Notifications: live routing
+  ---
+  duration_ms: 5479.366023
+  type: 'suite'
+  ...
+1..14
+# tests 27
+# suites 14
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 236668.195386

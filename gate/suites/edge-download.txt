@@ -1,0 +1,29 @@
+TAP version 13
+# Subtest: Download on Ignition Edge
+    # Subtest: signed out the row asks for a sign-in; signed in it gives the Edge build that is running, and the page does not scroll
+    ok 1 - signed out the row asks for a sign-in; signed in it gives the Edge build that is running, and the page does not scroll
+      ---
+      duration_ms: 42209.368383
+      type: 'test'
+      ...
+    # Subtest: that file, unzipped as the project folder of a blank Edge gateway, sets it up, runs the demo and gives the same file again
+    ok 2 - that file, unzipped as the project folder of a blank Edge gateway, sets it up, runs the demo and gives the same file again
+      ---
+      duration_ms: 37729.994309
+      type: 'test'
+      ...
+    1..2
+ok 1 - Download on Ignition Edge
+  ---
+  duration_ms: 147603.12005
+  type: 'suite'
+  ...
+1..1
+# tests 2
+# suites 1
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 149377.648962

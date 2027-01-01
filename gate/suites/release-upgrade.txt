@@ -1,0 +1,40 @@
+No errors detected in compressed data of <published>/Alarm_Demo-v3.3.0.zip.
+quickstart: dismissed
+quickstart: no modal
+import: Alarm_Demo-v3.3.0.zip -> AlarmDemo on g (http://localhost:40571); listed=true
+import: AlarmDemoProbe.zip -> AlarmDemoProbe on g (http://localhost:40571); listed=true
+TAP version 13
+# Subtest: upgrade from 3.3.0 on standard Ignition
+    # Subtest: the published release is set up, and its rosters, shifts, database connection and scenario are changed
+    ok 1 - the published release is set up, and its rosters, shifts, database connection and scenario are changed
+      ---
+      duration_ms: 9321.615388
+      type: 'test'
+      ...
+    # Subtest: the new version goes in over it and every one of them is still there
+    ok 2 - the new version goes in over it and every one of them is still there
+      ---
+      duration_ms: 9691.084156
+      type: 'test'
+      ...
+    # Subtest: its Setup finds nothing to do, changes none of them, and offers the download
+    ok 3 - its Setup finds nothing to do, changes none of them, and offers the download
+      ---
+      duration_ms: 3487.052352
+      type: 'test'
+      ...
+    1..3
+ok 1 - upgrade from 3.3.0 on standard Ignition
+  ---
+  duration_ms: 22592.263388
+  type: 'suite'
+  ...
+1..1
+# tests 3
+# suites 1
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22898.624533

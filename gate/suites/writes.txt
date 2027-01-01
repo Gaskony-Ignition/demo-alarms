@@ -1,0 +1,7 @@
+provider AlarmDemo: enableTagReferenceStore=false valuePersistence=Database
+tick-written tags: {"Intake/RawTurbidity":"None","Live/Water/ActiveAlarms":"None","Mixing/BatchTemperature":"None"}
+session open on http://localhost:8101/data/perspective/client/AlarmDemo/
+minute 1: 0.37 MiB written
+minute 2: 0.32 MiB written
+mean 0.34 MiB/min over 2 min (limit 5)
+PASS

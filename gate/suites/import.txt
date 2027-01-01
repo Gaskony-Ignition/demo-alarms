@@ -1,0 +1,11 @@
+notices.py: downloads carry LICENSE and NOTICE.md
+check.sh: <tmp>/demo-alarms/project has the shared download files, from tool-theme-manager 2.5.3
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo.zip
+
+--> staging the Edge build
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo_Edge.zip
+import: Alarm_Demo.zip -> AlarmDemo on local (http://localhost:8101); listed=true

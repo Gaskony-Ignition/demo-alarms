@@ -1,0 +1,20 @@
+ok    sidebar open      /
+ok    sidebar open      /status
+ok    sidebar open      /journal
+ok    sidebar open      /metrics
+ok    sidebar open      /analytics
+ok    sidebar open      /notifications
+ok    sidebar open      /people
+ok    sidebar open      /demo
+ok    sidebar open      /setup
+ok    sidebar collapsed /
+ok    sidebar collapsed /status
+ok    sidebar collapsed /journal
+ok    sidebar collapsed /metrics
+ok    sidebar collapsed /analytics
+ok    sidebar collapsed /notifications
+ok    sidebar collapsed /people
+ok    sidebar collapsed /demo
+ok    sidebar collapsed /setup
+
+no element overflows by 1..4px - nothing wears a scrollbar it cannot use

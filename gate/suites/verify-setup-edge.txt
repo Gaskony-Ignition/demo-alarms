@@ -1,0 +1,10 @@
+rows visible: 11/11  (absent: none)
+rows clipped by the viewport: 0
+visible controls: {"rebuildButton":false,"setUpButton":true,"databaseCardHeadings":1}
+ok   rows absent are exactly [] (got [])
+ok   11 rows visible (got 11)
+ok   no row is clipped by the viewport
+ok   Set up this gateway is on screen
+ok   Rebuild 30-day history is absent
+ok   the database card is absent (only the row names it) (1 headings)
+ok   no scroll bar on the page or inside it (got [])

@@ -1,0 +1,35 @@
+notices.py: downloads carry LICENSE and NOTICE.md
+check.sh: <tmp>/demo-alarms/project has the shared download files, from tool-theme-manager 2.5.3
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo.zip
+
+--> staging the Edge build
+--> regenerating tags and views
+generated 22 views
+--> <tmp>/demo-alarms/dist/Alarm_Demo_Edge.zip
+quickstart: dismissed
+quickstart: dismissed
+pass the row names the version
+pass at 1366x640 the row is all on screen, nothing scrolls or is cut
+pass pressing Download gives a file
+pass the file is AlarmDemo-dev.zip
+pass the repo's LICENSE and NOTICE.md are at the top of it, byte for byte
+pass beside them it holds the build's 93 files and no others
+pass the gateway's log says who took what, which version, from where and that it worked
+pass the audit profile AlarmDemo_Audit has the same
+pass two pressed at once: each gets the file or is told another is being prepared
+pass both end with the whole file, and the same one
+pass signed out, the row asks for a sign-in
+pass signed out, the longer words are all on screen too, and the page has no new scroll bar
+pass signed out, pressing goes to the sign-in page and gives no file
+pass signed out, calling send() itself gives no file
+pass signed out, a page that writes itself signed in gets no file
+pass each refusal is on record, as not signed in
+pass and the gateway logged that it refused that write
+pass after Setup the home page opens there with no error
+pass the new gateway's Title carries the version
+pass a download from the new gateway is the same file again
+pass and still carries LICENSE and NOTICE.md
+pass no page logged a console error
+all checks passed
