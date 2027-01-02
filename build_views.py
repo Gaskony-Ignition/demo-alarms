@@ -1823,13 +1823,13 @@ def day_trend(name, source_prop, y_field, colour, label_text, y_label=None):
         binds={"props.dataSources.d": prop_bind(source_prop)})
 
 
-def card(name, title, body, position=None, subtitle=None, binds=None):
+def card(name, title, body, position=None, subtitle=None, binds=None, classes=""):
     head = [label("T", title, classes="ad-card-head", position=fixed("16px"))]
     if subtitle:
         head.append(label("S", subtitle, classes="ad-faint ad-card-sub",
                           style={"fontSize": "11px"}, position=fixed("15px")))
     return flex(name, head + [body], direction="column", gap=8,
-                classes="ad-card", style={"padding": "12px"},
+                classes=("ad-card " + classes).strip(), style={"padding": "12px"},
                 position=position, binds=binds)
 
 
@@ -2953,7 +2953,7 @@ def v_setup():
                   "\"from the \" + {view.custom.state.db.dbSource} + "
                   "\"   -   settings are kept at \" + "
                   "{view.custom.state.db.settingsPath}")}),
-    ], gap=10, align="center", position=fixed("38px"))
+    ], gap=10, align="center", position=fixed("32px"))
 
     # One row. The five boxes that used to sit under it - host, port,
     # database, user, password - are gone with PostgreSQL, and the "or make
@@ -3020,13 +3020,24 @@ def v_setup():
                      "overflow": "hidden", "textOverflow": "ellipsis",
                      "whiteSpace": "nowrap"},
               binds={"props.text": prop_bind("view.custom.busy")}),
-    ], gap=10, align="center", position=fixed("40px"))
+    ], gap=10, align="center", position=fixed("34px"))
 
     rows = flex("Rows", [setup_row(i) for i in range(SETUP_ROWS)],
-                direction="column", gap=2, position=grow(1))
+                direction="column", gap=1, position=grow(1))
     # The checklist scrolls inside its card at 1366x640, and axe wants a
     # scrollable region to be a tab stop when none of its rows takes focus.
     rows["meta"]["tabIndex"] = 0
+
+    # The shared download row (tools/download). Its default words name themes, which Setup here does not build, and
+    # Import Project, which an Edge gateway does not have.
+    download = embed("DownloadRow", "ProjectDownload", {
+        "after": "", "rowClass": "ad-card ad-download", "titleClass": "",
+        "textClass": "ad-muted", "buttonClass": "ad-btn",
+    }, position=fixed("auto"))
+    download["propConfig"] = {"props.params.after": expr_bind(
+        'if({view.custom.state.edition.isEdge} = true, '
+        '"Edge has no Import Project: unzip it into the other Edge gateway\'s project folder, then run Setup there.", '
+        '"Import it under Projects on another gateway, then open Setup: it builds the rest there.")')}
 
     root = flex("root", [
         header(),
@@ -3045,7 +3056,7 @@ def v_setup():
                  # why this is `display` rather than visibility.
                  binds={"props.style.display": expr_bind(
                      'if({view.custom.state.edition.hasDatabase}, '
-                     '"flex", "none")')}),
+                     '"flex", "none")')}, classes="ad-db-card"),
             card("ItemsCard", "This gateway",
                  flex("Wrap", [actions, rows], direction="column", gap=8,
                       position=grow(1)),
@@ -3053,6 +3064,7 @@ def v_setup():
                  "Everything else the demo needs, created by the project on "
                  "the gateway it was imported onto. Safe to press twice - "
                  "each item is only created if it is missing."),
+            download,
             label("Build", BUILD_TEXT,
                   classes="ad-faint", position=fixed("14px"),
                   style={"fontSize": "11px", "letterSpacing": "0.06em",
@@ -3223,9 +3235,11 @@ def v_democontrol():
 
 
 def main():
-    if os.path.isdir(VIEWS):
-        shutil.rmtree(VIEWS)
-    os.makedirs(VIEWS)
+    # Only this generator's own folder: ProjectDownload beside it is a shared view, copied in by hand.
+    own = os.path.join(VIEWS, "AlarmDemo")
+    if os.path.isdir(own):
+        shutil.rmtree(own)
+    os.makedirs(own)
     w_tank()
     w_pump()
     w_stat()

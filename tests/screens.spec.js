@@ -85,6 +85,50 @@ describe('sidebar', () => {
     await page.getByText('☰', { exact: true }).click();
     await g.until('the full sidebar', async () => (await width()) === 230, { within: 10000, every: 200 });
   });
+
+  test('the icons of the collapsed rail open their screens too', async () => {
+    await reopen('/');
+    await page.getByText('☰', { exact: true }).click();
+    await g.until('the rail', async () => (await page.locator('[data-component-path="L[0].0"]').boundingBox()).width < 80, { within: 10000, every: 200 });
+    const icons = page.locator('[data-component-path="L[0].0:1"] [class*="ad-nav-item"] [data-component="ia.display.icon"]');
+    assert.equal(await icons.count(), 9);
+    const order = [['/status', 'Alarm Status'], ['/journal', 'Alarm Journal'], ['/metrics', 'Alarm Metrics'], ['/analytics', 'Alarm Analytics'],
+      ['/notifications', 'Alarm Notifications'], ['/people', 'People & Shifts'], ['/demo', 'Demo Control'], ['/setup', 'Setup']];
+    for (const [i, [path, title]] of [...order.map((x, n) => [n + 1, x]), [0, ['/', 'Plant Overview']]]) {
+      await icons.nth(i).click();
+      await g.until(`icon ${i} to open ${path}`, async () => url() === path && (await headerTitle()) === title, { within: 10000, every: 200 });
+    }
+  });
+});
+
+describe('header', () => {
+  after(async () => { await g.quietPlant(); });
+
+  test('the site buttons work from all nine screens: the sidebar names the site and the pressed button is lit', async () => {
+    const subtitle = async () => (await page.locator('[data-component-path="L[0].0:0"]').innerText()).toUpperCase();
+    for (const path of ['/', '/status', '/journal', '/metrics', '/analytics', '/notifications', '/people', '/demo', '/setup']) {
+      await reopen(path);
+      for (const [name, says] of [['Manufacturing', 'MANUFACTURING'], ['Water Treatment', 'WATER TREATMENT PLANT']]) {
+        await button(name).click();
+        await g.until(`${path}: ${name} selected`, async () => (await subtitle()).includes(says) && /ad-btn-active/.test(await button(name).getAttribute('class')), { within: 10000, every: 200 });
+      }
+    }
+  });
+
+  test('the banner names the running scenario of the selected site, and the chips count its active alarms by priority', async () => {
+    await startPumpTrips();
+    await reopen('/');
+    const banner = page.locator('.psc-ad-scenario-banner');
+    await g.until('the banner to name the scenario', async () => /SCENARIO:\s+PUMPFAILURE/.test(await banner.innerText()), { within: 15000, every: 250 });
+    const chips = async () => Object.fromEntries([...(await page.locator('[data-component-path="C.0:0:3"]').innerText()).matchAll(/(\d+)\s+(CRITICAL|HIGH|MEDIUM|LOW)/g)].map((m) => [m[2], Number(m[1])]));
+    const held = async () => {
+      const a = (await g.openAlarms()).filter((x) => g.isActive(x) && g.WATER.includes(x.area));
+      return Object.fromEntries(['Critical', 'High', 'Medium', 'Low'].map((p) => [p.toUpperCase(), a.filter((x) => x.priority === p).length]));
+    };
+    await g.until('the chips to match the alarm system', async () => { const h = await held(); return h.HIGH >= 2 && JSON.stringify(await chips()) === JSON.stringify(h); }, { within: 20000, every: 500 });
+    await button('Manufacturing').click();
+    await g.until('the banner to follow the site', async () => /SCENARIO:\s+NONE/.test((await banner.textContent())), { within: 15000, every: 250 });
+  });
 });
 
 describe('every screen', () => {
@@ -144,11 +188,16 @@ describe('sidebar keyboard', () => {
   test('other keys do not navigate', async () => {
     await reopen('/');
     const item = page.locator('[data-component-path="L[0].0:1"]').locator('[tabindex="0"]', { hasText: 'Journal' }).first();
+    // every screen the page goes to, in order; Tab leaves the focus on the next link, and Enter there is answered
+    // after the keys before it, so a screen either of them opened would be first in the list
+    const seen = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) seen.push(url()); });
     await item.focus();
     await page.keyboard.press('a');
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(1500);
-    assert.equal(url(), '/');
+    await page.keyboard.press('Enter');
+    await g.until('Enter on the next link to open Alarm Metrics', async () => url() === '/metrics' && (await headerTitle()) === 'Alarm Metrics', { within: 10000, every: 200 });
+    assert.deepEqual(seen, ['/metrics']);
   });
 });
 
@@ -161,7 +210,7 @@ describe('Journal and Analytics windows', () => {
     await reopen('/analytics');
     const total = async () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     const seen = [];
     for (const site of [['Water Treatment', g.WATER], ['Manufacturing', g.MFG]]) {
@@ -250,9 +299,18 @@ describe('priority colour', () => {
     } finally { stop(); }
     // the choice is the session's: the Journal opens in the same mode
     await page.locator('[data-component-path="L[0].0:1"]').getByText('Journal', { exact: true }).click();
-    await g.until('the journal in cells mode', async () => /ad-btn-active/.test(await button('Priority only').getAttribute('class')), { within: 10000, every: 200 });
+    const journal = page.locator('[data-component="ia.display.alarmjournaltable"]');
+    const mode = (name, cls) => g.until(`the journal table in ${cls}`, async () => (await journal.count()) === 1 && new RegExp(cls).test(await journal.getAttribute('class'))
+      && /ad-btn-active/.test(await button(name).getAttribute('class')), { within: 10000, every: 200 });
+    await mode('Priority only', 'ad-colour-cells');
+    // the Critical event the test raised, as the journal lists it: an "Active" row, painted by the demo's own row styles
+    const jrow = journal.locator('.ia_table__body__row.psc-ad-alm-critical:not(.psc-ad-alm-cleared)').filter({ hasText: 'Active' }).first();
+    await jrow.waitFor({ timeout: 20000 });
+    await g.until('the journal row bare', async () => near(await drawn(jrow), [0, 0, 0, 0]), { within: 10000, every: 200 });
     await button('Whole row').click();
-    await g.until('rows mode on the journal', async () => /ad-btn-active/.test(await button('Whole row').getAttribute('class')), { within: 10000, every: 200 });
+    await mode('Whole row', 'ad-colour-rows');
+    const want = await paint(TINT.critical);
+    await g.until(`the journal row in ${TINT.critical}`, async () => near(await drawn(jrow), want), { within: 10000, every: 200 });
     await g.quietPlant();
   });
 });
@@ -296,15 +354,16 @@ describe('priority colour on the Overview', () => {
 });
 
 describe('People & Shifts', () => {
-  const PEOPLE = { jsmith: 'Jordan Smith', achen: 'Alex Chen' };
+  const PEOPLE = { jsmith: 'Jordan Smith', achen: 'Alex Chen', rpatel: 'Riya Patel', dwilson: 'Dana Wilson', moconnor: "Michael O'Connor", shaddad: 'Sara Haddad', tnguyen: 'Tam Nguyen' };
+  const DESIGN = { jsmith: 'Day Shift', achen: 'Night Shift', rpatel: 'Afternoon Shift', dwilson: 'Day Shift', moconnor: 'Afternoon Shift', shaddad: 'Always', tnguyen: 'Day Shift' };
   const SHIFT = { Day: 'Day Shift', Arvo: 'Afternoon Shift', Night: 'Night Shift', Always: 'Always' };
   const row = (name) => page.locator('[data-component="ia.container.flex"]')
     .filter({ has: page.getByRole('button', { name: 'Night', exact: true }) }).filter({ has: page.getByText(name, { exact: true }) }).last();
-  const home = async () => { for (const [u, s] of [['jsmith', 'Day Shift'], ['achen', 'Night Shift']]) await g.probe('setschedule', { name: u, schedule: s }); };
+  const home = async () => { for (const [u, s] of Object.entries(DESIGN)) await g.probe('setschedule', { name: u, schedule: s }); };
   before(home);
   after(home);
 
-  test('each shift button puts that person on that Ignition schedule', async () => {
+  test('each shift button of each of the seven people puts that person on that Ignition schedule', async () => {
     await reopen('/people');
     for (const [user, full] of Object.entries(PEOPLE)) {
       for (const [btn, schedule] of Object.entries(SHIFT)) {
@@ -348,38 +407,48 @@ describe('Escalation rules popup', () => {
 });
 
 describe('Notifications: roster membership', () => {
+  const SEED = { Operations: ['achen', 'jsmith', 'rpatel'], Maintenance: ['dwilson', 'moconnor'], Management: ['shaddad', 'tnguyen'] };
+  // on each roster, who is taken off and put back: [user, name]
+  const MOVE = { Operations: ['rpatel', 'Riya Patel'], Maintenance: ['moconnor', "Michael O'Connor"], Management: ['tnguyen', 'Tam Nguyen'] };
   const members = async (n) => (await g.probe('resource', { type: 'roster-config', name: n })).config.users.map((u) => u.userId).sort();
-  after(async () => { await g.probe('rosterset', { name: 'Operations', users: 'achen,jsmith,rpatel' }); });
+  const all = async () => Object.fromEntries(await Promise.all(Object.keys(SEED).map(async (n) => [n, await members(n)])));
+  const seed = async () => { for (const [name, users] of Object.entries(SEED)) await g.probe('rosterset', { name, users: users.join(',') }); };
+  before(seed);
+  after(seed);
 
-  test('x removes a person from a roster and + adds one, on the gateway', async () => {
-    await g.probe('rosterset', { name: 'Operations', users: 'achen,jsmith,rpatel' });
-    await reopen('/notifications');
-    const card = page.locator('[data-component="ia.container.flex"]').filter({ hasText: 'Operations' }).filter({ has: page.getByRole('button', { name: '+', exact: true }) }).last();
-    const personRow = card.locator('[data-component="ia.container.flex"]').filter({ hasText: 'Riya Patel' }).filter({ has: page.getByRole('button', { name: 'x', exact: true }) }).last();
-    await personRow.getByRole('button', { name: 'x', exact: true }).click();
-    await g.until('rpatel removed from Operations', async () => JSON.stringify(await members('Operations')) === JSON.stringify(['achen', 'jsmith']), { within: 15000, every: 500 });
-    // read straight back through the demo's own reader (the rosters route), with no waiting: the write and the read use
-    // the same API, so the edit is already there
-    const readBack = async (n) => (await g.admin('rosters')).cards.find((c) => c.roster === n).members.map((m) => m.username).sort();
-    assert.deepEqual(await readBack('Operations'), ['achen', 'jsmith']);
-    await g.until('the card to drop her', async () => !/Riya Patel/.test(await card.innerText()), { within: 15000, every: 500 });
-    // add her back from the dropdown
-    const dd = card.locator('[data-component="ia.input.dropdown"]').first();
-    // the eligible list is refreshed by the screen after the removal, so open it until she is offered
-    await g.until('Riya Patel to be offered', async () => {
-      await dd.click();
-      if (await page.getByText(/^Riya Patel\s+-/).count()) return true;
-      await page.keyboard.press('Escape');
-      return false;
-    }, { within: 20000, every: 1000 });
-    await page.getByText(/^Riya Patel\s+-/).last().click();
-    await card.getByRole('button', { name: '+', exact: true }).click();
-    await g.until('rpatel back on Operations', async () => JSON.stringify(await members('Operations')) === JSON.stringify(['achen', 'jsmith', 'rpatel']), { within: 15000, every: 500 });
-    assert.deepEqual(await readBack('Operations'), ['achen', 'jsmith', 'rpatel']);
-    await g.until('the card to list her', async () => /Riya Patel/.test(await card.innerText()), { within: 15000, every: 500 });
-    // the other rosters were not touched
-    assert.deepEqual(await members('Maintenance'), ['dwilson', 'moconnor']);
-  });
+  for (const [roster, [user, full]] of Object.entries(MOVE)) {
+    test(`${roster}: x removes a person from the roster and + adds one, on the gateway, and no other roster changes`, async () => {
+      await reopen('/notifications');
+      const card = page.locator('[data-component="ia.container.flex"]').filter({ hasText: roster }).filter({ has: page.getByRole('button', { name: '+', exact: true }) }).last();
+      const personRow = card.locator('[data-component="ia.container.flex"]').filter({ hasText: full }).filter({ has: page.getByRole('button', { name: 'x', exact: true }) }).last();
+      const without = { ...SEED, [roster]: SEED[roster].filter((u) => u !== user) };
+      await personRow.getByRole('button', { name: 'x', exact: true }).click();
+      await g.until(`${user} removed from ${roster}`, async () => JSON.stringify(await members(roster)) === JSON.stringify(without[roster]), { within: 15000, every: 500 });
+      assert.deepEqual(await all(), without);
+      // read straight back through the demo's own reader (the rosters route), with no waiting: the write and the read use
+      // the same API, so the edit is already there
+      const readBack = async (n) => (await g.admin('rosters')).cards.find((c) => c.roster === n).members.map((m) => m.username).sort();
+      assert.deepEqual(await readBack(roster), without[roster]);
+      const listed = () => personRow.count();
+      await g.until('the card to drop that person', async () => (await listed()) === 0 || !(await personRow.isVisible()), { within: 15000, every: 500 });
+      // add that person back from the dropdown
+      const dd = card.locator('[data-component="ia.input.dropdown"]').first();
+      const offer = page.getByText(new RegExp(`^${full}\\s+-`));
+      // the eligible list is refreshed by the screen after the removal, so open it until the name is offered
+      await g.until(`${full} to be offered`, async () => {
+        await dd.click();
+        if (await offer.count()) return true;
+        await page.keyboard.press('Escape');
+        return false;
+      }, { within: 20000, every: 1000 });
+      await offer.last().click();
+      await card.getByRole('button', { name: '+', exact: true }).click();
+      await g.until(`${user} back on ${roster}`, async () => JSON.stringify(await members(roster)) === JSON.stringify(SEED[roster]), { within: 15000, every: 500 });
+      assert.deepEqual(await all(), SEED);
+      assert.deepEqual(await readBack(roster), SEED[roster]);
+      await g.until('the card to list that person', async () => (await listed()) === 1 && personRow.isVisible(), { within: 15000, every: 500 });
+    });
+  }
 });
 
 describe('theme picker', () => {
@@ -445,7 +514,7 @@ describe('Overview and Alarm Metrics: what they show', () => {
     // a live value on the mimic is the tag's value
     const shown = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'CHLORINE RESIDUAL');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     await g.until('the chlorine residual tile to match the tag', async () => Math.abs((await shown()) - (await g.tagValue('Chemical/ChlorineResidual')).value) < 0.06, { within: 15000, every: 500 });
     // the other site has its own mimic
@@ -499,7 +568,7 @@ describe('area selectors and Shelve', () => {
     await reopen('/analytics');
     const total = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     const sum = (r) => Object.values(r.byPriority).reduce((a, b) => a + b, 0);
     await pick(page.locator('[data-component="ia.input.dropdown"]').nth(1), 'Intake');
@@ -516,8 +585,7 @@ describe('area selectors and Shelve', () => {
     await reopen('/status');
     const table = page.locator('[data-component="ia.display.alarmstatustable"]');
     const target = 'Intake / Raw Water Pump 2 / Motor Fault';
-    await g.until('the alarm listed', async () => (await table.innerText()).includes(target), { within: 15000, every: 500 });
-    await table.getByText(target, { exact: true }).first().locator("xpath=ancestor::*[.//input[@type='checkbox']][1]").locator(':scope > *').first().click();
+    await g.selectAlarm(table, [target], target, /Shelve/);
     await table.getByRole('button', { name: /Shelve/ }).click();
     await page.getByText('5 minutes', { exact: true }).click();
     await g.until('the gateway to hold it shelved', async () => {

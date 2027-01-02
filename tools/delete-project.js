@@ -38,8 +38,8 @@ if (!NAME || !PASS) { console.error('usage: IGN_ADMIN_PASSWORD=... node tools/de
     await pg.getByText('Delete', { exact: true }).first().click({ timeout: 10000 });
     const modal = pg.locator('.MuiModal-root').last();
     await modal.getByRole('button', { name: /delete/i }).last().click({ timeout: 10000 });
-    await pg.waitForTimeout(3000);
-    code = (await pg.getByText(NAME, { exact: true }).count()) === 0 ? 0 : 1;
+    // gone from the page altogether: the dialog, which names the project too, and its row in the list
+    code = await pg.waitForFunction((n) => ![...document.querySelectorAll('*')].some((e) => e.children.length === 0 && e.textContent.trim() === n), NAME, { timeout: 20000 }).then(() => 0, () => 1);
     console.log(`delete-project: ${NAME} ${code === 0 ? 'deleted' : 'still listed'}`);
   } catch (e) {
     console.error('delete-project: FAILED -', e.message.split('\n')[0]);

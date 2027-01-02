@@ -16,8 +16,9 @@
 // That mistake reported a Rebuild button on an Edge gateway that was not on
 // the screen at all.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const { live, settled } = require('./lib/page.js');
 
-const TITLES = ["Edge visualization module", "Database connection",
+const TITLES = ["Edge visualization module", "WebDev module", "Database connection",
                 "Tag provider", "Plant tags", "Journal tables",
                 "Alarm journal profile", "Shift schedules", "People",
                 "On-call rosters", "30 days of history"];
@@ -37,12 +38,10 @@ const TITLES = ["Edge visualization module", "Database connection",
     if (i === 15) { console.error('verify-setup: no Perspective session opened in four minutes'); await b.close(); process.exit(2); }
     await new Promise((r) => setTimeout(r, 5000));
   }
-  const banner = p.locator('text=No Connection to Gateway').first();
-  for (let i = 0; i < 30; i++) {
-    if (!(await banner.isVisible().catch(() => false))) break;
-    await p.waitForTimeout(1000);
-  }
-  await p.waitForTimeout(Number(process.env.SETTLE_MS || 10000));
+  await live(p);
+  // the checklist is one answer from the gateway, which comes after the page: the last row's title is there once it is
+  await p.getByText(TITLES[TITLES.length - 1], { exact: true }).waitFor({ timeout: 30000 });
+  await settled(p);
 
   const res = await p.evaluate((titles) => {
     const shown = (el) => {

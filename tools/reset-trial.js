@@ -27,10 +27,19 @@ if (!PASS) { console.error('usage: IGN_ADMIN_PASSWORD=... node tools/reset-trial
     await p.fill(PASS); await p.press('Enter');
     await pg.click('text=Platform', { timeout: 20000 });
     await pg.click('text=Licensing', { timeout: 20000 });
-    await pg.waitForTimeout(2000);
-    const reset = pg.getByRole('button', { name: 'Reset Trial' });
-    if (await reset.count()) { await reset.first().click(); await pg.waitForTimeout(2500); }
-    const expired = await pg.getByText('Trial Expired').count();
+    // the card's heading is there in either state; the gateway says when the trial ends, and that is the result
+    await pg.getByText(/^Trial (Mode|Expired)$/).first().waitFor({ timeout: 20000 });
+    const ends = async () => {
+      const { banners } = await (await fetch(`${URL_}/data/api/v1/overview/banners`)).json();
+      const trial = banners.find((x) => x.type === 'trial');
+      return trial ? trial.data.expireTime : Infinity; // no trial banner: the gateway is licensed
+    };
+    const running = async () => (await ends()) > Date.now();
+    if (!(await running())) {
+      await pg.getByRole('button', { name: 'Reset Trial' }).first().click({ timeout: 20000 });
+      for (const deadline = Date.now() + 20000; !(await running()) && Date.now() < deadline;) await new Promise((r) => setTimeout(r, 250));
+    }
+    const expired = !(await running());
     console.log(`reset-trial: ${expired ? 'still expired' : 'trial running'} on ${URL_}`);
     code = expired ? 1 : 0;
   } catch (e) { console.error('reset-trial: FAILED -', e.message.split('\n')[0]); }

@@ -13,7 +13,10 @@ const { assert } = g;
 let L, page;
 // Edge caps concurrent Perspective sessions and a closed page keeps its session for a while, so the whole spec
 // uses ONE session and moves between screens with the sidebar, as a person would.
-const LABEL = { '/setup': 'Setup', '/demo': 'Demo Control', '/analytics': 'Analytics', '/': 'Overview', '/notifications': 'Notifications' };
+// path -> [sidebar label, page title]
+const SCREEN = { '/setup': ['Setup', 'Setup'], '/demo': ['Demo Control', 'Demo Control'], '/analytics': ['Analytics', 'Alarm Analytics'], '/': ['Overview', 'Plant Overview'],
+  '/notifications': ['Notifications', 'Alarm Notifications'], '/status': ['Alarm Status', 'Alarm Status'], '/journal': ['Journal', 'Alarm Journal'],
+  '/metrics': ['Alarm Metrics', 'Alarm Metrics'], '/people': ['People & Shifts', 'People & Shifts'] };
 const reopen = async (path) => {
   if (!page) {
     // Edge caps concurrent Perspective sessions and keeps a closed page's session for a while, so after a previous
@@ -24,10 +27,17 @@ const reopen = async (path) => {
     }, { within: 240000, every: 5000 });
     return;
   }
-  await page.locator('[data-component-path="L[0].0:1"]').getByText(LABEL[path], { exact: true }).click();
-  await page.waitForTimeout(1500);
+  await page.locator('[data-component-path="L[0].0:1"]').getByText(SCREEN[path][0], { exact: true }).click();
+  await g.until(`${path} to open`, async () => (await page.locator('[data-component-path="C.0:0:0"]').innerText()).split('\n')[0].trim() === SCREEN[path][1], { within: 15000, every: 100 });
 };
 const button = (name) => page.getByRole('button', { name, exact: true });
+
+// The two pump faults, active and unacknowledged: each test that needs them raises them, so it can run alone.
+const raisePumps = async () => {
+  await g.quietPlant();
+  await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
+  await g.until('both pump alarms, unacknowledged', async () => (await g.openAlarms()).filter((a) => g.isActive(a) && g.isUnacked(a) && /Motor Fault/.test(a.source)).length >= 2, { within: 20000, every: 500 });
+};
 
 before(async () => {
   assert.equal(g.PROVIDER, 'edge', 'point the spec at the Edge gateway: DEMO_PROVIDER=edge DEMO_PROJECT=Edge DEMO_JOURNAL=EdgeJournal PROBE_PROJECT=Edge');
@@ -93,7 +103,7 @@ describe('Ignition Edge', () => {
     await reopen('/analytics');
     const total = () => page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-component="ia.display.label"]')].find((e) => e.innerText.trim() === 'TOTAL ACTIVATIONS');
-      return Number(l.parentElement.innerText.split('\n')[1]);
+      return l ? Number(l.parentElement.innerText.split('\n')[1]) : NaN; // the tile is a view of its own and may still be on its way
     });
     await button('8 hours').click();
     await g.until('the tile to equal the journal (Water, 8 h)', async () => (await total()) === (await g.probe('journalacts', { hours: '8', areas: g.WATER.join(',') })).activations && (await total()) >= 2, { within: 30000, every: 1000 });
@@ -104,6 +114,7 @@ describe('Ignition Edge', () => {
   });
 
   test('Acknowledge all acknowledges on Edge and the acknowledgements are in its journal', async () => {
+    await raisePumps();
     await reopen('/demo');
     await button('Water Treatment').click();
     await g.until('unacknowledged alarms to be waiting', async () => (await g.openAlarms()).filter(g.isUnacked).length >= 2, { within: 20000, every: 500 });
@@ -114,10 +125,9 @@ describe('Ignition Edge', () => {
   });
 
   test('Notifications routes the alarms that are active on Edge, and the journal route reads Edge\'s own journal', async () => {
-    await g.quietPlant();
-    await g.writeTags({ 'Plant/DemoScenario': 'PumpFailure', 'Plant/DemoScenarioActive': true });
-    await g.until('active alarms', async () => (await g.openAlarms()).filter((a) => g.isActive(a) && /Motor Fault/.test(a.source)).length >= 2, { within: 20000, every: 500 });
+    await raisePumps();
     await reopen('/notifications');
+    await button('Water Treatment').click();
     // the live routing table lists every active alarm with the roster it goes to
     await g.until('the routing table to list the pump faults', async () => /High Lift Pump 1[\s\S]*Motor Fault/.test(await page.locator('body').innerText()) && /Raw Water Pump 2[\s\S]*Motor Fault/.test(await page.locator('body').innerText()), { within: 20000, every: 500 });
     const j = await g.admin('journal');
@@ -126,7 +136,48 @@ describe('Ignition Edge', () => {
     assert.ok(j.count > 0);
   });
 
+  test('Alarm Status and the Journal list the pump faults on Edge, and Alarm Metrics counts them', async () => {
+    await raisePumps();
+    await reopen('/status');
+    await button('Water Treatment').click();
+    const faults = (t) => /High Lift Pump 1 \/ Motor Fault/.test(t) && /Raw Water Pump 2 \/ Motor Fault/.test(t);
+    await g.until('both faults on the status table', async () => faults(await page.locator('[data-component="ia.display.alarmstatustable"]').innerText()), { within: 20000, every: 500 });
+    await reopen('/journal');
+    await g.until('both faults in the journal table', async () => faults(await page.locator('[data-component="ia.display.alarmjournaltable"]').innerText()), { within: 30000, every: 500 });
+    await reopen('/metrics');
+    await g.until('the Intake card to count what the alarm system holds', async () => {
+      const held = (await g.openAlarms()).filter((a) => a.area === 'Intake' && g.isActive(a)).length;
+      const m = (await page.locator('body').innerText()).replace(/\s+/g, ' ').match(/INTAKE (?:\S+ )*?(\d+) ACTIVE/);
+      return held >= 1 && m && Number(m[1]) === held;
+    }, { within: 20000, every: 500 });
+  });
+
+  test('a shift button, a roster x and Reset rosters and shifts work on Edge', async () => {
+    const shift = async () => (await g.probe('userschedule', { names: 'jsmith' })).schedules.jsmith;
+    const ops = async () => (await g.probe('resource', { type: 'roster-config', name: 'Operations' })).config.users.map((u) => u.userId).sort().join();
+    const design = async () => { await g.probe('setschedule', { name: 'jsmith', schedule: 'Day Shift' }); await g.probe('rosterset', { name: 'Operations', users: 'achen,jsmith,rpatel' }); };
+    await design();
+    try {
+      await reopen('/people');
+      const person = page.locator('[data-component="ia.container.flex"]').filter({ has: button('Night') }).filter({ has: page.getByText('Jordan Smith', { exact: true }) }).last();
+      await person.getByRole('button', { name: 'Night', exact: true }).click();
+      await g.until('jsmith on Night Shift', async () => (await shift()) === 'Night Shift', { within: 10000, every: 250 });
+      await reopen('/notifications');
+      const row = page.locator('[data-component="ia.container.flex"]').filter({ hasText: 'Riya Patel' }).filter({ has: button('x') }).last();
+      await row.getByRole('button', { name: 'x', exact: true }).click();
+      await g.until('rpatel off Operations', async () => (await ops()) === 'achen,jsmith', { within: 15000, every: 500 });
+      await reopen('/setup');
+      await button('Set up this gateway').click();
+      await g.until('nothing to do', async () => /nothing to do/.test(await g.busyLine(page).innerText()), { within: 60000, every: 500 });
+      assert.equal(await shift(), 'Night Shift', 'Set up this gateway leaves the shift');
+      assert.equal(await ops(), 'achen,jsmith', 'and the roster');
+      await button('Reset rosters and shifts').click();
+      await g.until('both back', async () => (await shift()) === 'Day Shift' && (await ops()) === 'achen,jsmith,rpatel', { within: 20000, every: 500 });
+    } finally { await design(); }
+  });
+
   test('Reset plant on Edge returns the plant to normal', async () => {
+    await raisePumps();
     await reopen('/demo');
     await button('Reset plant').click();
     await g.until('scenario None and the faults cleared', async () => {

@@ -1,0 +1,226 @@
+{
+  "custom": {
+    "note": "",
+    "about": {
+      "version": "",
+      "parent": ""
+    }
+  },
+  "params": {
+    "after": "Import it under Projects, then open Setup. Tags, databases and themes are not in the file: Setup builds them there.",
+    "rowClass": "",
+    "titleClass": "",
+    "textClass": "",
+    "buttonClass": ""
+  },
+  "propConfig": {
+    "params.after": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.rowClass": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.titleClass": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.textClass": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.buttonClass": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "custom.note": {
+      "persistent": false
+    },
+    "custom.about": {
+      "persistent": false,
+      "binding": {
+        "type": "property",
+        "config": {
+          "path": "session.props.id"
+        },
+        "transforms": [
+          {
+            "type": "script",
+            "code": "\timport projectdownload\n\treturn projectdownload.about()"
+          }
+        ]
+      }
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "width": 900,
+      "height": 64
+    }
+  },
+  "root": {
+    "type": "ia.container.flex",
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "row",
+      "alignItems": "center",
+      "style": {
+        "gap": "16px",
+        "padding": "8px 14px",
+        "boxSizing": "border-box"
+      }
+    },
+    "propConfig": {
+      "props.style.classes": {
+        "binding": {
+          "type": "property",
+          "config": {
+            "path": "view.params.rowClass"
+          }
+        }
+      }
+    },
+    "children": [
+      {
+        "type": "ia.container.flex",
+        "meta": {
+          "name": "Words"
+        },
+        "position": {
+          "grow": 1,
+          "shrink": 1,
+          "basis": "0px"
+        },
+        "props": {
+          "direction": "column",
+          "justify": "center",
+          "style": {
+            "gap": "2px"
+          }
+        },
+        "children": [
+          {
+            "type": "ia.display.label",
+            "meta": {
+              "name": "Title"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "Download this project",
+              "style": {
+                "fontWeight": 600
+              }
+            },
+            "propConfig": {
+              "props.text": {
+                "binding": {
+                  "type": "expr",
+                  "config": {
+                    "expression": "'Download this project' + if({view.custom.about.version} = '', '', ' (' + {view.custom.about.version} + ')')"
+                  }
+                }
+              },
+              "props.style.classes": {
+                "binding": {
+                  "type": "property",
+                  "config": {
+                    "path": "view.params.titleClass"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "ia.display.label",
+            "meta": {
+              "name": "Line"
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "props": {
+              "text": "",
+              "style": {
+                "whiteSpace": "normal",
+                "fontSize": "13px"
+              }
+            },
+            "propConfig": {
+              "props.text": {
+                "binding": {
+                  "type": "expr",
+                  "config": {
+                    "expression": "if({view.custom.note} != '', {view.custom.note}, if({session.props.auth.authenticated}, '', 'Sign in to download this project. ') + {view.params.after} + if({view.custom.about.parent} = '', '', ' It also needs its parent project there, ' + {view.custom.about.parent} + '.'))"
+                  }
+                }
+              },
+              "props.style.classes": {
+                "binding": {
+                  "type": "property",
+                  "config": {
+                    "path": "view.params.textClass"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.input.button",
+        "meta": {
+          "name": "Download"
+        },
+        "position": {
+          "grow": 0,
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "props": {
+          "text": "Download",
+          "style": {
+            "whiteSpace": "nowrap"
+          }
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "expr",
+              "config": {
+                "expression": "if({session.props.auth.authenticated}, 'Download', 'Sign in')"
+              }
+            }
+          },
+          "props.style.classes": {
+            "binding": {
+              "type": "property",
+              "config": {
+                "path": "view.params.buttonClass"
+              }
+            }
+          }
+        },
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "scope": "G",
+              "type": "script",
+              "config": {
+                "script": "\timport projectdownload\n\tself.view.custom.note = projectdownload.send(self.session, self.page)\n\tif not self.session.props.auth.authenticated:\n\t\tsystem.perspective.login()"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -52,7 +52,10 @@ DEV_TITLE="ACME Alarm Demo (dev)"
 DESC_TAIL="on-call rosters and shift schedules."
 ALARMS=ignition/script-python/AlarmDemo/alarms/code.py
 
-pkg_prebuild() { rm -rf dist; }
+pkg_prebuild() {
+  rm -rf dist
+  "$HERE/tools/download/check.sh" "$HERE/project" || exit 1
+}
 
 # The tags, views and resource stamps are generated into the STAGED copy, never the
 # working tree: the views carry the version on screen, and every resource.json gets
