@@ -90,7 +90,7 @@ standard build.
 
 2. **Open its Setup screen and press "Set up this gateway".**
 
-   ![The Setup screen on a gateway that has nothing yet](docs/images/setup-fresh.png)
+   ![The Setup screen on a gateway that has nothing yet, with the download row at its foot](docs/images/setup-fresh.png)
 
    That creates the database connection, the tag provider, the 122 tags and
    their alarms, the alarm journal profile, the journal tables, the three shift
@@ -99,8 +99,7 @@ standard build.
    minute and it is safe to press twice: each item is only created if it is
    missing.
 
-That is the whole install. There is no database server to stand up, no package
-to unpack, no tag file to import in the Designer, and no config scan to
+That is the whole install. No tag file to import in the Designer, and no config scan to
 remember.
 
 **The database** is a SQLite file in the gateway's own data directory, made by the same button: no database server to install, no password to store.
@@ -116,6 +115,10 @@ the Setup screen names the one that is missing rather than failing obscurely.
 
 Every item is checked and fixed independently — see
 [What the Setup button does](docs/WHAT-SETUP-DOES.md).
+
+**To pass the demo on**, sign in at the foot of the Setup screen and press
+**Download**: the running project, as a zip for another gateway. Anyone who
+can sign in may.
 
 The **build number** is at the bottom of the Setup and Demo Control screens.
 The headless checks (`?cmd=check`, `?cmd=setup`) are in

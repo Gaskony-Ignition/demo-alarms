@@ -71,15 +71,22 @@ if (!GATEWAY) { console.error('theme-check: --gateway http://host:8088'); proces
 const BORDERED_BY_PROJECT = ['psc-ad-btn', 'psc-ad-input', 'psc-ad-card', 'psc-ad-kpi'];
 
 const { chromium } = loadPlaywright();
+const { live, settled } = require('./lib/page.js');
+
+// The stylesheet of the theme the page is drawn in, once it has loaded; '' until then.
+const themeSheet = (pg) => pg.evaluate(() => {
+  const l = [...document.querySelectorAll('link[rel=stylesheet]')].filter((x) => /\/perspective\/themes\//.test(x.href));
+  return l.length === 1 && l[0].sheet ? l[0].href : '';
+});
+const OPTIONS = '.ia_dropdown__option, [class*="option"]';
 
 (async () => {
   const browser = await chromium.launch();
   const pg = await (await browser.newContext({ viewport: { width: 1600, height: 950 } })).newPage();
   let failures = 0;
   try {
-    await pg.goto(`${GATEWAY}/data/perspective/client/${PROJECT}/`, { waitUntil: 'networkidle', timeout: 60000 });
-    try { await pg.click('text=AGREE & CLOSE', { timeout: 2500 }); } catch (e) {}
-    await pg.waitForTimeout(3000);
+    await pg.goto(`${GATEWAY}/data/perspective/client/${PROJECT}/`, { waitUntil: 'load', timeout: 60000 });
+    await live(pg);
 
     // Analytics for breadth, not because it is the load-bearing surface.
     // Measured: its "All areas" selector carries `ad-btn` and is therefore
@@ -87,25 +94,34 @@ const { chromium } = loadPlaywright();
     // the theme here is the sidebar's theme picker, which is on every page.
     // Going here anyway costs nothing and covers a second stock control if
     // one is ever added without a project class.
-    try { await pg.click('text=Analytics', { timeout: 10000 }); await pg.waitForTimeout(3000); }
-    catch (e) { console.log('  (could not reach Analytics; checking the landing page)'); }
+    await pg.click('text=Analytics', { timeout: 10000 });
+    await pg.waitForFunction(() => /Alarm Analytics/.test(document.querySelector('[data-component-path="C.0:0:0"]')?.innerText || ''), null, { timeout: 15000 });
+    await settled(pg);
 
     // The demo's own dropdown lists exactly what this gateway offers.
     await pg.click('.psc-ad-theme-select', { timeout: 15000 });
-    await pg.waitForTimeout(800);
-    const themes = await pg.$$eval('.ia_dropdown__option, [class*="option"]',
+    await pg.locator(OPTIONS).first().waitFor({ timeout: 10000 });
+    const themes = await pg.$$eval(OPTIONS,
       els => [...new Set(els.map(e => e.textContent.trim()).filter(t => t && t.length < 30))]);
     await pg.keyboard.press('Escape');
-    await pg.waitForTimeout(500);
+    await pg.locator(OPTIONS).first().waitFor({ state: 'hidden', timeout: 10000 });
     if (!themes.length) throw new Error('could not read the theme list from the sidebar dropdown');
     console.log(`theme-check: ${themes.length} themes on ${GATEWAY}\n`);
 
     for (const label of themes) {
-      await pg.click('.psc-ad-theme-select', { timeout: 15000 });
-      await pg.waitForTimeout(700);
-      try { await pg.click(`text="${label}"`, { timeout: 8000 }); }
-      catch (e) { console.log(`  SKIP ${label} - could not select it`); continue; }
-      await pg.waitForTimeout(2000);
+      const picker = pg.locator('.psc-ad-theme-select').first();
+      const from = await themeSheet(pg), already = (await picker.innerText()).trim() === label;
+      await picker.click({ timeout: 15000 });
+      // a theme that cannot be picked is a theme that was not checked
+      try { await pg.locator(OPTIONS).getByText(label, { exact: true }).last().click({ timeout: 8000 }); }
+      catch (e) { console.log(`  FAIL ${label} - could not select it`); failures++; await pg.keyboard.press('Escape'); continue; }
+      for (const deadline = Date.now() + 15000; ;) {
+        const now = await themeSheet(pg);
+        if (now && (already || now !== from)) break;
+        if (Date.now() > deadline) throw new Error(`${label} was picked but its stylesheet never loaded`);
+        await new Promise((res) => setTimeout(res, 100));
+      }
+      await settled(pg);
 
       const r = await pg.evaluate((owned) => {
         const cs = getComputedStyle(document.documentElement).colorScheme.trim();

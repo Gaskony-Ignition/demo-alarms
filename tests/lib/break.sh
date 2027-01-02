@@ -26,7 +26,9 @@ while [ $# -gt 0 ]; do case "$1" in
   --spec) spec="$2"; shift ;; --cmd) cmd="$2"; shift ;; --name) name="$2"; shift ;; --glob) glob=1 ;;
   *) echo "break.sh: unknown $1" >&2; exit 2 ;; esac; shift; done
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-scan() { curl -s -K <(printf 'user = "%s:%s"\n' "${IGN_ADMIN_USER:-admin}" "${IGN_ADMIN_PASSWORD:?set IGN_ADMIN_PASSWORD}") "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 10; }
+# The probe answers when the scan has read the files. The gateway gives no sign of the moment after that in which it
+# puts the new scripts and views into service (measured at under 0.3 s), so that part is a fixed time.
+scan() { curl -s -K <(printf 'user = "%s:%s"\n' "${IGN_ADMIN_USER:-admin}" "${IGN_ADMIN_PASSWORD:?set IGN_ADMIN_PASSWORD}") "$URL/system/webdev/${PROBE_PROJECT:-AlarmDemoProbe}/probe?cmd=scan" >/dev/null; sleep 3; }
 snap() { rm -rf "$W/$1"; docker cp "$CONTAINER:$DIR" "$W/$1" >/dev/null; }
 run() { (cd "$HERE" && if [ -n "$cmd" ]; then bash -c "$cmd" 2>&1; else node --test ${name:+--test-name-pattern="$name"} "$spec" 2>&1; fi); }
 
@@ -56,4 +58,5 @@ if diff -r "$W/before" "$W/after" -x '*.broken' >/dev/null; then same=identical;
 out2=$(run); rc2=$?
 fails=$(echo "$out1" | grep -E '^\s*not ok|^FAIL' | head -3 | sed 's/^ *//' | paste -sd'|')
 echo "BREAK-CHECK [$label] broken: test $([ $rc1 -ne 0 ] && echo FAILED || echo PASSED-UNEXPECTEDLY) ($fails) | restored: gateway copy $same | rerun: $([ $rc2 -eq 0 ] && echo passed || echo FAILED)"
+[ $rc2 -eq 0 ] || echo "$out2" | grep -E -A12 '^\s*not ok|^FAIL' | head -40 >&2   # why the rerun failed
 [ $rc1 -ne 0 ] && [ "$same" = identical ] && [ $rc2 -eq 0 ]

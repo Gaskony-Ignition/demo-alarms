@@ -12,6 +12,7 @@
 // (and IGN_ADMIN_USER, default admin) in the environment: never in a file, never printed.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
+const { live, settled } = require('../../tools/lib/page.js');
 
 const GATEWAY = (process.env.GATEWAY_URL || 'http://localhost:8088').replace(/\/$/, '');
 const PROJECT = process.env.DEMO_PROJECT || 'AlarmDemo';
@@ -22,7 +23,7 @@ const VIEWPORT = { width: 1366, height: 640 };
 const PROVIDER = process.env.DEMO_PROVIDER || 'AlarmDemo'; // `edge` when the specs are pointed at an Ignition Edge gateway
 const JOURNAL = process.env.DEMO_JOURNAL || 'AlarmDemo';
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); // the interval between two looks in until()
 
 async function getJson(url, params) {
   const u = new URL(url);
@@ -100,10 +101,8 @@ async function open(page_, path, { timeout = 60000 } = {}) {
   page.on('pageerror', (e) => errors.push(String(e)));
   try {
     await page.goto(`${GATEWAY}/data/perspective/client/${PROJECT}${path}`, { waitUntil: 'load' });
-    // The nav bar is on every page; once its labels render the session is live.
-    await page.getByText('Demo Control', { exact: true }).first().waitFor({ timeout });
+    await live(page, { timeout });
   } catch (e) { await ctx.close(); throw e; }
-  await page.waitForTimeout(1500);
   page.errors = errors;
   return page;
 }
@@ -118,23 +117,7 @@ async function launch() {
 // after a load or a reload - after a reload the sidebar grows from about 378 to 394 px in under half a second - and a
 // layout assertion made inside that moment measures one frame, not the page. This waits for the page to be still; it
 // asserts nothing, so a layout that settles with a scroll bar still has it afterwards and the assertion fails.
-async function settled(page, { within = 15000, every = 250, samples = 4 } = {}) {
-  let last = null, same = 0;
-  await until('the layout to settle', async () => {
-    const now = await page.evaluate(() => {
-      const de = document.documentElement;
-      const parts = [`${de.scrollWidth}x${de.scrollHeight}/${de.clientWidth}x${de.clientHeight}`];
-      for (const el of document.querySelectorAll('[data-component-path]')) {
-        const b = el.getBoundingClientRect();
-        parts.push(`${el.getAttribute('data-component-path')}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)},${Math.round(b.height)},${el.scrollWidth},${el.scrollHeight}`);
-      }
-      return parts.join(';');
-    });
-    same = now === last ? same + 1 : 1;
-    last = now;
-    return same >= samples;
-  }, { within, every });
-}
+// (settled() is in tools/lib/page.js, which the tools use too.)
 
 // Does the page scroll, or does any element scroll inside it? Same threshold as
 // tools/layout-check.js: an overflow of 1-4 px on an auto/scroll axis is a bug.
@@ -160,6 +143,35 @@ async function layoutProblems(page, { hairlineOnly = false } = {}) {
 
 module.exports = { JOURNAL, wipe, allAlarms, writeTags, openAlarms, WATER, MFG, isActive, isUnacked, GATEWAY, PROJECT, PROVIDER, VIEWPORT, ADMIN, PROBE, sleep, getJson, probe, admin, until, tagValue, tagValues, launch, layoutProblems, settled, assert };
 
+// ---- the stock Alarm Status table --------------------------------------------
+// Tick the row of one active alarm, once `listed` (display paths) are all on the table as active and unacknowledged, and
+// wait for the button that acts on it to be enabled.
+// The rows must be the alarms that are active now: until the table refreshes it can still show the earlier Cleared,
+// Acknowledged event of the same alarm (quietPlant cleared and acknowledged it), and a row picked there is replaced, with
+// its selection, a moment later. The table also rebuilds its rows whenever the alarm set changes, and a rebuild drops the
+// selection: the plant's own filter backwash alarms come and go, so click only after the set has held still.
+async function selectAlarm(table, listed, path, button) {
+  const rows = () => table.locator('.ia_table__body__row').evaluateAll((xs) => xs.map((x) => x.innerText.replace(/\s*\n\s*/g, ' | ')));
+  await until('the rows on the table, active and unacknowledged', async () => {
+    const r = await rows();
+    return listed.every((n) => r.some((x) => x.includes(n) && x.includes('Active, Unacknowledged')));
+  }, { within: 15000, every: 500 });
+  let held = { key: '', since: 0 };
+  await until('the alarm set to hold still for 4 s', async () => {
+    const key = (await openAlarms()).map((x) => x.source + x.state).sort().join('|');
+    if (key !== held.key) held = { key, since: Date.now() };
+    return Date.now() - held.since >= 4000;
+  }, { within: 90000, every: 500 });
+  // the checkbox is drawn by the first cell of the row; the input itself is not clickable
+  const row = table.locator('.ia_table__body__row').filter({ hasText: path }).filter({ hasText: 'Active, Unacknowledged' }).first();
+  await row.locator(':scope > *').first().click();
+  const act = table.getByRole('button', { name: button });
+  // the button enables when a row is selected; say what the alarms and the table were if it does not
+  await until(`the row to be selected (${button} enabled)`, async () => act.isEnabled(), { within: 5000, every: 250 })
+    .catch(async (e) => { throw new Error(`${e.message}; alarms ${JSON.stringify((await openAlarms()).map((x) => [x.source, x.state]))}; table ${(await table.innerText()).replace(/\n+/g, ' | ').slice(0, 500)}; checked ${await table.locator('input[type=checkbox]:checked').count()} of ${await table.locator('input[type=checkbox]').count()}`); });
+}
+Object.assign(module.exports, { selectAlarm });
+
 // ---- the Setup screen ------------------------------------------------------
 // One checklist row, found by its title. A checklist row is the flex container whose own first child is the status
 // chip; nothing else on the screen is. Matching on "a container with this text and a button" also found the Database
@@ -169,12 +181,11 @@ function setupRow(page, title) {
   return page.locator('[data-component="ia.container.flex"]:has(> [data-component="ia.display.label"].psc-ad-chip)')
     .filter({ has: page.getByText(title, { exact: true }) });
 }
-// A row's title comes from the same state as its status, so a row that is found by its title has its status loaded:
-// wait for the row to exist rather than read whatever the page shows at a fixed time after it opened.
+// A row's labels are bound to the same answer from the gateway but are drawn one by one, so a row that is found by its
+// title can still have an empty status: wait for the label to have its text rather than read whatever is there.
 async function rowLabel(page, title, n) {
-  const row = setupRow(page, title);
-  await row.waitFor({ state: 'attached', timeout: 20000 });
-  return (await row.locator('[data-component="ia.display.label"]').nth(n).innerText()).trim();
+  const label = setupRow(page, title).locator('[data-component="ia.display.label"]').nth(n);
+  return until(`label ${n} of the row "${title}"`, async () => (await label.count()) === 1 && (await label.innerText()).trim(), { within: 20000, every: 100 });
 }
 const rowStatus = (page, title) => rowLabel(page, title, 0);
 const rowDetail = (page, title) => rowLabel(page, title, 2);
@@ -183,6 +194,19 @@ const busyLine = (page) => page.locator('[data-component="ia.container.flex"]')
   .filter({ has: page.getByText('Set up this gateway', { exact: true }) })
   .last().locator('[data-component="ia.display.label"]').last();
 const clickCreate = (page, title) => setupRow(page, title).getByText('Create', { exact: true }).click();
+// Sign in to the project the way a visitor does: the Sign in button of the download row on Setup, then the gateway's
+// own sign-in page. Ends back on Setup, signed in (the row offers Download).
+async function signIn(page, user = process.env.IGN_ADMIN_USER || 'admin', password = process.env.IGN_ADMIN_PASSWORD) {
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL(/\/idp\//, { timeout: 30000 });
+  await page.locator('input[name=username]').fill(user);
+  await page.locator('input[name=username]').press('Enter');
+  await page.locator('input[name=password]').fill(password);
+  await page.locator('input[name=password]').press('Enter');
+  await live(page);
+  await page.getByRole('button', { name: 'Download', exact: true }).waitFor({ timeout: 30000 });
+}
+Object.assign(module.exports, { signIn });
 Object.assign(module.exports, { setupRow, rowStatus, rowDetail, busyLine, clickCreate });
 
 // ---- a gateway the demo has been set up on ----------------------------------
@@ -224,11 +248,15 @@ async function quietPlant() {
     'Chemical/ChlorineResidual': 1.05, 'Intake/RawTurbidity': 8.0, 'Packaging/OEE': 87.0, 'Mixing/BatchTemperature': 22.5 };
   for (const f of FAULTS) w[f] = false;
   // The plant also breaks down at random (a fault or a jam every few minutes), so the faults are cleared again on
-  // every pass rather than once.
-  await until('nothing to be waiting for acknowledgement', async () => {
+  // every pass rather than once. And its tick reads the tags, works, and writes them back: one that was under way when a
+  // pass wrote puts a fault back, whose alarm is then acknowledged and never clears, so a test that raises it again waits
+  // for a new alarm that cannot come. So the plant is quiet when, a second after a pass, every fault is still clear.
+  let passes = 0;
+  await until('the faults to stay clear and nothing to be waiting for acknowledgement', async () => {
+    const stayed = passes++ > 0 && Object.values(await tagValues(FAULTS)).every((t) => t.value === false);
     await writeTags(w);
     await probe('ackall');
-    return (await openAlarms()).filter(isUnacked).length === 0;
+    return stayed && (await openAlarms()).filter(isUnacked).length === 0;
   }, { within: 30000, every: 1000 });
 }
 Object.assign(module.exports, { setUpState, ensureSetUp, quietPlant, FAULTS });

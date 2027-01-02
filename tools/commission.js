@@ -36,8 +36,10 @@ const EDITION = process.argv[5] || 'Edge Edition';
   const posts = [];
   p.on('request', r => { if (r.method() !== 'GET') posts.push(r.method() + ' ' + r.url()); });
 
-  await p.goto(URL + '/welcome', { waitUntil: 'networkidle' });
-  await p.waitForTimeout(1500);
+  // What the wizard shows now: a step is there once it has a button to press.
+  const shown = () => p.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.innerText.trim()) ? document.body.innerText : '');
+  await p.goto(URL + '/welcome', { waitUntil: 'load' });
+  await p.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.innerText.trim()), null, { timeout: 30000 });
 
   for (let step = 0; step < 14; step++) {
     const text = (await p.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ');
@@ -54,6 +56,7 @@ const EDITION = process.argv[5] || 'Edge Edition';
       for (const f of pw) await f.fill(PASS).catch(() => {});
     }
 
+    const was = await shown();
     const order = [EDITION, 'Accept', 'I Accept', 'Next', 'Continue',
                    'Finish', 'Start Gateway', 'Submit', 'Save'];
     let clicked = null;
@@ -63,7 +66,19 @@ const EDITION = process.argv[5] || 'Edge Edition';
     }
     if (!clicked) { console.log('     (nothing to click - stopping)'); break; }
     console.log(`     -> clicked "${clicked}"`);
-    await p.waitForTimeout(2500);
+    // the next step: its text is not this one's
+    // (a page between two steps has no button yet, so it is not the next one; after Start Gateway there is no next one)
+    if (clicked === 'Start Gateway') {
+      const up = async () => { try { return !/COMMISSIONING/.test(await (await fetch(URL + '/StatusPing')).text()); } catch (e) { return false; } };
+      for (const deadline = Date.now() + 60000; !(await up()) && Date.now() < deadline;) await new Promise((r) => setTimeout(r, 500));
+      console.log(`     gateway starting: ${await up()}`);
+      break;
+    }
+    for (const deadline = Date.now() + 30000; Date.now() < deadline;) {
+      const now = await shown().catch(() => '');
+      if (now && now !== was) break;
+      await new Promise((r) => setTimeout(r, 250));
+    }
   }
 
   console.log('--- NON-GET REQUESTS ---');

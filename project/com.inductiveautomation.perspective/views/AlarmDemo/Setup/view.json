@@ -491,7 +491,7 @@
               "style": {
                 "padding": "12px",
                 "gap": "8px",
-                "classes": "ad-card"
+                "classes": "ad-card ad-db-card"
               }
             },
             "children": [
@@ -647,7 +647,7 @@
                     "position": {
                       "grow": 0,
                       "shrink": 0,
-                      "basis": "38px"
+                      "basis": "32px"
                     }
                   }
                 ],
@@ -904,7 +904,7 @@
                     "position": {
                       "grow": 0,
                       "shrink": 0,
-                      "basis": "40px"
+                      "basis": "34px"
                     }
                   },
                   {
@@ -916,7 +916,7 @@
                     "props": {
                       "direction": "column",
                       "style": {
-                        "gap": "2px"
+                        "gap": "1px"
                       }
                     },
                     "children": [
@@ -3026,6 +3026,37 @@
             "position": {
               "grow": 1,
               "shrink": 1
+            }
+          },
+          {
+            "type": "ia.display.view",
+            "meta": {
+              "name": "DownloadRow"
+            },
+            "props": {
+              "path": "ProjectDownload",
+              "params": {
+                "after": "",
+                "rowClass": "ad-card ad-download",
+                "titleClass": "",
+                "textClass": "ad-muted",
+                "buttonClass": "ad-btn"
+              }
+            },
+            "position": {
+              "grow": 0,
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "propConfig": {
+              "props.params.after": {
+                "binding": {
+                  "type": "expr",
+                  "config": {
+                    "expression": "if({view.custom.state.edition.isEdge} = true, \"Edge has no Import Project: unzip it into the other Edge gateway's project folder, then run Setup there.\", \"Import it under Projects on another gateway, then open Setup: it builds the rest there.\")"
+                  }
+                }
+              }
             }
           },
           {

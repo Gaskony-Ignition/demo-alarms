@@ -258,12 +258,13 @@ def applyDefaultSchedules():
 
 
 def setup(force=False):
-	"""One call for a fresh gateway: schedules, users, rosters."""
+	"""One call for a fresh gateway: schedules, users, rosters. `force` also resets members and shifts to the design."""
 	schedules = ensureSchedules()
 	users = ensureUsers()
 	return {"schedules": schedules,
 			"users": users,
-			"shifts": applyDefaultSchedules(),
+			# Only when asked: everyone this makes already has their shift, and anyone else's was chosen on screen.
+			"shifts": applyDefaultSchedules() if force else {},
 			"rosters": ensureRosters(force)}
 
 

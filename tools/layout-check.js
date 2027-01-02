@@ -36,6 +36,7 @@ function loadPlaywright() {
   return require('playwright');
 }
 const { chromium } = loadPlaywright();
+const { live, settled } = require('./lib/page.js');
 
 const arg = (n, d) => {
   const i = process.argv.indexOf('--' + n);
@@ -73,19 +74,22 @@ const NAV_STATES = [
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 640 } });
   const findings = [];
 
   for (const state of NAV_STATES) {
     for (const p of PAGES) {
+      // a session of its own each time: a collapsed sidebar stays collapsed in its session, so the toggle would open it again
+      const ctx = await browser.newContext({ viewport: { width: 1366, height: 640 } });
       const pg = await ctx.newPage();
       try {
         await pg.goto(`${url}/data/perspective/client/${PROJECT}${p}`,
-                      { waitUntil: 'networkidle', timeout: 60000 });
-        await pg.waitForTimeout(4500);
+                      { waitUntil: 'load', timeout: 60000 });
+        await live(pg);
+        await settled(pg);
         if (state.collapse) {
-          const toggle = pg.locator('.psc-ad-nav-toggle').first();
-          if (await toggle.count()) { await toggle.click(); await pg.waitForTimeout(1200); }
+          await pg.locator('.psc-ad-nav-toggle').first().click();
+          await pg.waitForFunction(() => document.querySelector('[data-component-path="L[0].0"]').getBoundingClientRect().width < 80, null, { timeout: 10000 });
+          await settled(pg);
         }
         const hits = await pg.evaluate((limit) => {
           const out = [];
@@ -110,7 +114,7 @@ const NAV_STATES = [
         console.log(`ERR   ${state.label.padEnd(17)} ${p}  ${e.message.split('\n')[0]}`);
         findings.push({ page: p, state: state.label, axis: '-', by: 0, cls: 'page failed to load' });
       }
-      await pg.close();
+      await ctx.close();
     }
   }
 
